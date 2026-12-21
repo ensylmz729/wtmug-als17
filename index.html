@@ -408,9 +408,20 @@
               <div id="captureSimBar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-cyan-400 to-emerald-400 transition-all duration-150"></div>
             </div>
 
+            <!-- Canli Uzak Ses Seviyesi ve Gurultu Tabani Cubugu -->
+            <div class="space-y-1 pt-0.5">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+                <span id="captureRmsReadout">RMS: 0.0000</span>
+                <span id="captureNoiseReadout">Gürültü: --</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-900 overflow-hidden">
+                <div id="captureVoiceLevelBar" class="h-full w-0 bg-cyan-400 transition-all duration-75"></div>
+              </div>
+            </div>
+
             <div class="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
               <span id="captureSavedCountLabel">Bu Oturumda Kaydedilen: 0 kesit</span>
-              <span>Hoparlör: Kapalı</span>
+              <span>Uzak Hassasiyet (~1m) · Sessiz</span>
             </div>
           </div>
 
@@ -789,8 +800,8 @@
         const out = new Float32Array(samplesFloat32.length);
         let peak = 0;
 
-        // Once hafif kazanc artisi (uzak/kisik konusmalar icin) + yumusak tanh limiter
-        const preGain = 2.4;
+        // 1 metre mesafeden gelen kısık konuşmalar için güçlendirilmiş ön-kazanç + yumuşak tanh limiter
+        const preGain = 4.2;
         for (let i = 0; i < samplesFloat32.length; i++) {
           const limited = Math.tanh(samplesFloat32[i] * preGain);
           out[i] = limited;
@@ -798,10 +809,10 @@
           if (absVal > peak) peak = absVal;
         }
 
-        // Tepe degeri dusukse -1.5 dB (~0.84) civarina guvenli normalizasyon
-        const targetPeak = 0.84;
-        if (peak > 0.015 && peak < targetPeak) {
-          const scale = Math.min(3.5, targetPeak / peak);
+        // Tepe değerini -1.0 dB (~0.89) civarına güvenli normalizasyon ile dinlenebilirliği artır
+        const targetPeak = 0.89;
+        if (peak > 0.008 && peak < targetPeak) {
+          const scale = Math.min(6.0, targetPeak / peak);
           for (let i = 0; i < out.length; i++) {
             out[i] = Math.tanh(out[i] * scale);
           }
@@ -914,7 +925,7 @@
           })();
 
           // Uyarlanabilir gurultu tabani ve VAD durumu
-          let noiseFloorRms = 0.0018;
+          let noiseFloorRms = 0.0012;
           let speechHangover = 0;
           let ringSamples = new Float32Array(0);
 
@@ -926,20 +937,20 @@
           let f0Samples = [];
           let lastUiPost = 0;
 
-          // Cift esikli (histerezis) konusmaci eslestirme durumu
+          // Cift esikli (histerezis) konusmaci eslestirme durumu (yaklaşık 1m mesafe için uyarlanmış)
           let smoothedSim = 0;
           let isMatchedLocked = false;
           let matchHoldCounter = 0;
           let nonMatchCounter = 0;
-          const HIGH_THRESHOLD = 0.62;
-          const LOW_THRESHOLD = 0.46;
+          const HIGH_THRESHOLD = 0.48;
+          const LOW_THRESHOLD = 0.34;
 
-          // Kayit kesiti tamponu
+          // Kayit kesiti tamponu (16ms hop -> ~520ms hangover, ~240ms min konuşma)
           let captureBuffer = [];
           let captureActiveFrames = 0;
           let captureSilenceFrames = 0;
-          const MAX_SILENCE_FRAMES = Math.round(0.65 * (TARGET_SR / HOP_SIZE));
-          const MIN_SPEECH_FRAMES = Math.round(0.35 * (TARGET_SR / HOP_SIZE));
+          const MAX_SILENCE_FRAMES = Math.round(0.55 * (TARGET_SR / HOP_SIZE));
+          const MIN_SPEECH_FRAMES = Math.round(0.24 * (TARGET_SR / HOP_SIZE));
 
           function resetEnrollment() {
             enrolledFrames = 0;
@@ -1054,10 +1065,22 @@
 
             let distSq = 0;
             for (let i = 0; i < NUM_MFCC; i++) {
-              const s = Math.max(1.5, std[i] || 3.0);
+              // Uzak ve kısık konuşmada spektral eğim/kazanç farklarına daha toleranslı standart sapma tabanı
+              const s = Math.max(2.4, (std[i] || 3.5) * 1.25);
               const d = (mfcc[i] - (mean[i] || 0)) / s;
               distSq += d * d;
             }
+            const rmse = Math.sqrt(distSq / NUM_MFCC);
+            const mfccSim = Math.exp(-0.28 * rmse);
+
+            let pitchSim = 0.78;
+            if (f0 > 0 && activeProfile.f0Mean > 0) {
+              const f0Diff = Math.abs(f0 - activeProfile.f0Mean);
+              pitchSim = Math.max(0.25, 1 - f0Diff / 120);
+            }
+
+            return Math.max(0, Math.min(1, 0.80 * mfccSim + 0.20 * pitchSim));
+          }
             const rmse = Math.sqrt(distSq / NUM_MFCC);
             const mfccSim = Math.exp(-0.42 * rmse);
 
@@ -1154,27 +1177,27 @@
               const frame = combined.subarray(cursor, cursor + FRAME_SIZE);
               const rms = computeRms(frame);
 
-              // Uyarlanabilir gurultu tabani (uzak/kisik konusmalari koruyacak sekilde sinirli)
-              const noiseCap = 0.018;
-              const speechThreshold = Math.max(0.0016, Math.min(noiseCap, noiseFloorRms * 1.45));
+              // 1m mesafedeki kısık konuşmaların (RMS ~0.0025 - 0.015) gürültü tabanına yutulmasını önleyen temkinli takip
+              const noiseCap = 0.0085;
+              const speechThreshold = currentMode === 'capture'
+                ? Math.max(0.0014, Math.min(noiseCap, noiseFloorRms * 1.22))
+                : Math.max(0.0016, Math.min(0.018, noiseFloorRms * 1.45));
               const aboveNoise = rms > speechThreshold;
 
               if (!aboveNoise) {
-                const safeNoise = Math.min(noiseCap, Math.max(0.0003, rms));
-                noiseFloorRms = 0.86 * noiseFloorRms + 0.14 * safeNoise;
+                const safeNoise = Math.min(noiseCap, Math.max(0.0002, rms));
+                noiseFloorRms = 0.90 * noiseFloorRms + 0.10 * safeNoise;
                 speechHangover = Math.max(0, speechHangover - 1);
               } else {
-                const slowNoise = Math.min(noiseFloorRms * 1.04, Math.max(0.0004, rms * 0.25));
-                noiseFloorRms = Math.min(noiseCap, 0.994 * noiseFloorRms + 0.006 * slowNoise);
-                speechHangover = 4;
+                // Konuşma sırasında gürültü tabanının yukarı kaçmasını sınırla
+                const slowNoise = Math.min(noiseFloorRms * 1.01, Math.max(0.00025, rms * 0.12));
+                noiseFloorRms = Math.min(noiseCap, 0.997 * noiseFloorRms + 0.003 * slowNoise);
+                speechHangover = currentMode === 'capture' ? 14 : 4;
               }
 
-              const isSpeech = speechHangover > 0 || rms > Math.max(0.0024, noiseFloorRms * 1.65);
-
-              const windowed = new Float64Array(FRAME_SIZE);
-              for (let i = 0; i < FRAME_SIZE; i++) {
-                windowed[i] = frame[i] * hannWindow[i];
-              }
+              const isSpeech = currentMode === 'capture'
+                ? (speechHangover > 0 || rms > Math.max(0.0018, noiseFloorRms * 1.28))
+                : (speechHangover > 0 || rms > Math.max(0.0024, noiseFloorRms * 1.65));
 
               const power = computePowerSpectrum(windowed);
               const mfcc = extractMfcc12(power);
@@ -1245,27 +1268,30 @@
                   return;
                 }
               } else if (currentMode === 'capture' && activeProfile) {
+                const distantSpeechMinRms = Math.max(0.0017, noiseFloorRms * 1.22);
                 let rawSim = 0;
-                if (isSpeech && rms > Math.max(0.0017, noiseFloorRms * 1.35)) {
+                if (isSpeech && rms >= distantSpeechMinRms) {
                   rawSim = computeSimilarity(mfcc, f0);
+                  // Uzak/kısık konuşmalarda benzerlik skoruna hafif mesafe telafisi uygula
+                  rawSim = Math.min(1, rawSim * 1.08 + 0.04);
                 }
-                smoothedSim = 0.72 * smoothedSim + 0.28 * rawSim;
+                smoothedSim = 0.65 * smoothedSim + 0.35 * rawSim;
 
-                // Cift esikli (histerezis) karar mekanizmasi
+                // Cift esikli (histerezis) karar mekanizmasi: hızlı kilitlenme ve ~560ms (~35 hop) bırakma gecikmesi
                 if (!isMatchedLocked) {
-                  if (smoothedSim >= HIGH_THRESHOLD) {
+                  if (smoothedSim >= HIGH_THRESHOLD && isSpeech && rms >= distantSpeechMinRms) {
                     matchHoldCounter++;
-                    if (matchHoldCounter >= 3) {
+                    if (matchHoldCounter >= 2) {
                       isMatchedLocked = true;
                       nonMatchCounter = 0;
                     }
                   } else {
-                    matchHoldCounter = 0;
+                    matchHoldCounter = Math.max(0, matchHoldCounter - 1);
                   }
                 } else {
-                  if (smoothedSim < LOW_THRESHOLD || !isSpeech) {
+                  if (smoothedSim < LOW_THRESHOLD || (!isSpeech && rms < distantSpeechMinRms * 0.85)) {
                     nonMatchCounter++;
-                    if (nonMatchCounter >= 6) {
+                    if (nonMatchCounter >= 35) {
                       isMatchedLocked = false;
                       matchHoldCounter = 0;
                     }
@@ -1292,6 +1318,7 @@
                     matched: isMatchedLocked,
                     similarity: smoothedSim,
                     rms,
+                    noiseFloorRms,
                     isSpeech
                   });
                 }
@@ -2192,15 +2219,22 @@
           await switchTab('yakala');
         } else if (msg.type === 'capture-status') {
           const simPct = Math.round((Number(msg.similarity) || 0) * 100);
+          const rmsVal = Number(msg.rms) || 0;
+          const noiseVal = Number(msg.noiseFloorRms) || 0;
+          const levelPct = Math.min(100, Math.round(rmsVal * 5500));
+
           document.getElementById('captureSimScore').textContent = `Benzerlik: ${simPct}%`;
           document.getElementById('captureSimBar').style.width = `${simPct}%`;
+          document.getElementById('captureRmsReadout').textContent = `RMS: ${rmsVal.toFixed(4)}`;
+          document.getElementById('captureNoiseReadout').textContent = `Gürültü: ${noiseVal.toFixed(4)}`;
+          document.getElementById('captureVoiceLevelBar').style.width = `${levelPct}%`;
 
           const badge = document.getElementById('captureMatchBadge');
           if (msg.matched) {
-            badge.textContent = 'Hedef Konuşmacı Yakalanıyor';
+            badge.textContent = 'Hedef Konuşmacı Yakalanıyor (~1m)';
             badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
           } else if (msg.isSpeech) {
-            badge.textContent = 'Diğer Ses / Düşük Eşleşme';
+            badge.textContent = 'Uzak Ses / Aday Konuşma';
             badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
           } else {
             badge.textContent = 'Ortam Dinleniyor';
