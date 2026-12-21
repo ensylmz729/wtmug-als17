@@ -1,0 +1,2913 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="background-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ses İzi" />
+  <meta name="description" content="Hedef konuşmacının sesini öğrenen, uzak ve kısık konuşmaları seçici olarak kaydeden, dinleten ve yazıya döken PWA." />
+  <title>Ses İzi — Akıllı Konuşmacı Kayıt PWA</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            surface: {
+              950: '#060911',
+              900: '#0b101d',
+              850: '#101829',
+              800: '#162036',
+              750: '#1e2b47'
+            },
+            accent: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7'
+            },
+            emeraldPulse: '#10b981',
+            amberWarn: '#f59e0b',
+            roseAlert: '#f43f5e'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Temel dokunmatik ve koyu tema ayarları */
+    :root {
+      color-scheme: dark;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #060911;
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    /* Manuel Yakala butonu: metin seçimi kapalı ve dokunmatik kaydırma engelli */
+    .manual-hold-btn {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.96);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+      }
+      70% {
+        transform: scale(1.02);
+        box-shadow: 0 0 0 18px rgba(16, 185, 129, 0);
+      }
+      100% {
+        transform: scale(0.96);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
+    .active-capture-pulse {
+      animation: pulseRing 1.8s infinite;
+    }
+
+    /* İnce özel kaydırma çubuğu */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b101d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #243454;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-surface-950 text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Uygulama Kabuğu (Dikey mobil öncelikli tek sütun akış) -->
+  <div id="app" class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-surface-950 relative" style="padding-top: var(--safe-top); padding-bottom: calc(var(--safe-bottom) + 78px);">
+
+    <!-- Üst Başlık ve Durum Çubuğu -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-surface-950/90 backdrop-blur-md px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- SVG Marka Logosu -->
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/20 to-emerald-500/20 border border-sky-400/30 shadow-inner">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" fill="#38bdf8" />
+              <path d="M7.5 8.5C6.5 9.5 6 10.7 6 12C6 13.3 6.5 14.5 7.5 15.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+              <path d="M16.5 8.5C17.5 9.5 18 10.7 18 12C18 13.3 17.5 14.5 16.5 15.5" stroke="#34d399" stroke-width="2" stroke-linecap="round" />
+              <path d="M4.8 5.8C3.1 7.5 2.2 9.7 2.2 12C2.2 14.3 3.1 16.5 4.8 18.2" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-opacity="0.65" />
+              <path d="M19.2 5.8C20.9 7.5 21.8 9.7 21.8 12C21.8 14.3 20.9 16.5 19.2 18.2" stroke="#34d399" stroke-width="1.7" stroke-linecap="round" stroke-opacity="0.65" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-extrabold tracking-tight text-white truncate">Ses İzi</h1>
+              <span class="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                Sessiz Giriş · 16kHz
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate">Seçici Konuşmacı Tanıma &amp; Kayıt</p>
+          </div>
+        </div>
+
+        <!-- Sağ Durum Göstergeleri (Wake Lock & Çevrimdışı) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="wakeLockBadge" title="Ekran Uyanık Tutma Durumu" class="inline-flex items-center gap-1 rounded-xl bg-surface-850 border border-slate-800 px-2 py-1.5 text-[10px] font-medium text-slate-400">
+            <span id="wakeLockDot" class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>
+            <span id="wakeLockText">Ekran</span>
+          </span>
+          <span id="netBadge" title="Ağ Bağlantı Durumu" class="inline-flex items-center gap-1 rounded-xl bg-surface-850 border border-slate-800 px-2 py-1.5 text-[10px] font-medium text-emerald-300">
+            <span id="netDot" class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span id="netText">Çevrimiçi</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 3 Adımlı Üst Akış Göstergesi -->
+      <div class="mt-3 grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-900 p-1 border border-slate-800/90">
+        <button type="button" data-tab-btn="tanit" class="step-pill flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-xs font-semibold transition-all bg-sky-500 text-slate-950 shadow-sm">
+          <span>1. Tanıt</span>
+        </button>
+        <button type="button" data-tab-btn="yakala" class="step-pill flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-surface-800">
+          <span>2. Yakala</span>
+        </button>
+        <button type="button" data-tab-btn="dinle" class="step-pill flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-surface-800">
+          <span>3. Dinle</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Uyarı / Bilgilendirme / Hata Banner Alanı -->
+    <section id="alertBannerContainer" class="px-4 pt-3 space-y-2 empty:hidden" aria-live="polite"></section>
+
+    <!-- Anlık Bildirim (Toast) Mesaj Kutusu (alert() yerine) -->
+    <div id="toastBox" class="pointer-events-none fixed left-1/2 top-20 z-50 w-[90%] max-w-sm -translate-x-1/2 transition-all duration-300 opacity-0 -translate-y-2">
+      <div id="toastInner" class="rounded-2xl border border-sky-400/40 bg-surface-850/95 px-4 py-3 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur-md flex items-center gap-2.5">
+        <span id="toastIcon" class="h-2.5 w-2.5 rounded-full bg-sky-400 shrink-0"></span>
+        <span id="toastMessage" class="leading-snug"></span>
+      </div>
+    </div>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="flex-1 px-4 py-4 space-y-5">
+
+      <!-- =====================================================================
+           1. SEKME: 1. TANIT (Ses Tanıtma Modu)
+      ====================================================================== -->
+      <section id="tab-tanit" class="tab-panel space-y-5">
+        <!-- Ana Seçim Ekranı (Otomatik & Manuel Butonlar) -->
+        <div id="tanitHomeView" class="space-y-4">
+          <div class="rounded-3xl border border-slate-800 bg-gradient-to-b from-surface-850 to-surface-900 p-4 shadow-lg">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block rounded-lg bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300 border border-sky-500/25">
+                  Adım 1 · Ses Profili Oluşturma
+                </span>
+                <h2 class="mt-2 text-lg font-bold text-white">Hedef Kişinin Sesini Tanıtın</h2>
+                <p class="mt-1 text-xs leading-relaxed text-slate-400">
+                  Mikrofon ham modda (filtre kapalı) ve <strong class="text-slate-200">hoparlöre çıkış vermeden</strong> çalışır. 16 kHz MFCC ve temel frekans (F0) ile ses izi çıkarılır.
+                </p>
+              </div>
+            </div>
+
+            <!-- İki Net Ayrılmış Ana Başlatma Butonu -->
+            <div class="mt-4 space-y-3">
+              <button
+                id="btnStartAutoEnroll"
+                type="button"
+                class="group w-full rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 p-4 text-left text-white shadow-lg shadow-sky-950/60 transition active:scale-[0.99] hover:from-sky-400 hover:to-blue-500 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div class="text-sm font-bold tracking-tight flex items-center gap-2">
+                    <span>Otomatik Ses Tanıma</span>
+                    <span class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold">VAD + MFCC</span>
+                  </div>
+                  <p class="mt-0.5 text-[11px] text-sky-100/90">
+                    Ortamı dinler; konuşma enerjisi ve karakteristiği uygun temiz dilimleri %100'e kadar toplar.
+                  </p>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 group-hover:bg-white/25 transition">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" x2="12" y1="19" y2="22" />
+                  </svg>
+                </div>
+              </button>
+
+              <button
+                id="btnStartManualEnroll"
+                type="button"
+                class="group w-full rounded-2xl border border-emerald-500/35 bg-surface-800 p-4 text-left text-slate-100 shadow-md transition active:scale-[0.99] hover:border-emerald-400/60 hover:bg-surface-750 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div class="text-sm font-bold tracking-tight text-emerald-300 flex items-center gap-2">
+                    <span>Manuel Ses Tanıma</span>
+                    <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Basılı Tut</span>
+                  </div>
+                  <p class="mt-0.5 text-[11px] text-slate-400">
+                    Hedef kişi konuşurken büyük butona basılı tutun, sustuğunda bırakın. Gürültülü ortamlarda en kesin yöntemdir.
+                  </p>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300 group-hover:bg-emerald-500/25 transition">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8" />
+                    <circle cx="12" cy="12" r="3" fill="currentColor" />
+                  </svg>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Kayıtlı Kişiler Listesi -->
+          <div class="rounded-3xl border border-slate-800 bg-surface-900/90 p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Kayıtlı Kişiler</h3>
+                <p class="text-[11px] text-slate-400">İsme dokunarak yeniden adlandırabilir veya silebilirsiniz.</p>
+              </div>
+              <span id="speakersCountBadge" class="rounded-full bg-surface-800 border border-slate-700 px-2.5 py-1 text-xs font-semibold text-sky-300">
+                0 kişi
+              </span>
+            </div>
+
+            <div id="speakersListContainer" class="space-y-2.5">
+              <!-- Dinamik olarak doldurulacak -->
+            </div>
+          </div>
+        </div>
+
+        <!-- OTOMATİK SES TANIMA AKTİF EKRANI -->
+        <div id="autoEnrollView" class="hidden rounded-3xl border border-sky-500/35 bg-gradient-to-b from-surface-850 to-surface-900 p-5 shadow-xl space-y-5">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 border border-sky-500/30 px-3 py-1 text-xs font-semibold text-sky-300">
+              <span class="h-2 w-2 rounded-full bg-sky-400 animate-ping"></span>
+              Otomatik Tanıma Aktif
+            </span>
+            <span id="autoNextNamePreview" class="text-xs font-mono text-slate-400">Profil: 1. kişi</span>
+          </div>
+
+          <!-- İlerleme Yüzdesi ve Çubuğu -->
+          <div class="space-y-2">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs font-medium text-slate-300">Ses Öğrenme İlerlemesi</span>
+              <span id="autoProgressPct" class="text-2xl font-extrabold text-sky-400 tabular-nums">0%</span>
+            </div>
+            <div class="h-3.5 w-full overflow-hidden rounded-full bg-surface-950 border border-slate-800 p-0.5">
+              <div id="autoProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-150"></div>
+            </div>
+            <p id="autoStatusText" class="text-xs text-slate-400 min-h-[2.25rem] leading-relaxed">
+              Ortam gürültü tabanı ölçülüyor; hedef kişinin net konuşması bekleniyor...
+            </p>
+          </div>
+
+          <!-- Anlık Ses Seviyesi ve Konuşma Karakteristiği Göstergesi -->
+          <div class="rounded-2xl bg-surface-950/90 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400 font-medium">Anlık Mikrofon Seviyesi</span>
+              <span id="autoVadBadge" class="rounded-md px-2 py-0.5 text-[11px] font-semibold bg-slate-800 text-slate-400">
+                Sessizlik / Gürültü
+              </span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-850">
+              <div id="autoLevelBar" class="h-full w-0 rounded-full bg-sky-400 transition-all duration-75"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <span id="autoF0Readout">F0: -- Hz</span>
+              <span id="autoSampleSecReadout">Temiz Veri: 0.0 sn / 4.0 sn</span>
+            </div>
+          </div>
+
+          <button
+            id="btnCancelAutoEnroll"
+            type="button"
+            class="w-full rounded-2xl border border-slate-700 bg-surface-800 py-3.5 text-sm font-semibold text-slate-200 hover:bg-surface-750 active:scale-[0.99] transition"
+          >
+            İptal Et ve Geri Dön
+          </button>
+        </div>
+
+        <!-- MANUEL SES TANIMA ÖZEL EKRANI -->
+        <div id="manualEnrollView" class="hidden rounded-3xl border border-emerald-500/35 bg-gradient-to-b from-surface-850 to-surface-900 p-5 shadow-xl space-y-5">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-semibold text-emerald-300">
+              Manuel Tanıma Modu
+            </span>
+            <span id="manualNextNamePreview" class="text-xs font-mono text-slate-400">Profil: 1. kişi</span>
+          </div>
+
+          <!-- İlerleme Çubuğu -->
+          <div class="space-y-2">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs font-medium text-slate-300">Toplanan Temiz Konuşma</span>
+              <span id="manualProgressPct" class="text-2xl font-extrabold text-emerald-400 tabular-nums">0%</span>
+            </div>
+            <div class="h-3.5 w-full overflow-hidden rounded-full bg-surface-950 border border-slate-800 p-0.5">
+              <div id="manualProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-500 to-sky-400 transition-all duration-150"></div>
+            </div>
+            <p id="manualStatusText" class="text-xs text-slate-400 leading-relaxed">
+              Hedef kişi konuştuğunda aşağıdaki <strong class="text-emerald-300">Yakala</strong> butonuna basılı tutun, sustuğunda parmağınızı çekin.
+            </p>
+          </div>
+
+          <!-- Anlık Seviye -->
+          <div class="rounded-2xl bg-surface-950/90 border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Giriş Seviyesi</span>
+              <span id="manualHoldStateLabel" class="font-semibold text-slate-400">Serbest (Basılı Değil)</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-surface-850">
+              <div id="manualLevelBar" class="h-full w-0 rounded-full bg-emerald-400 transition-all duration-75"></div>
+            </div>
+          </div>
+
+          <!-- Büyük Dairesel "Yakala" Butonu -->
+          <div class="flex flex-col items-center justify-center py-2">
+            <button
+              id="btnManualHoldCapture"
+              type="button"
+              aria-label="Hedef kişi konuşurken basılı tutun"
+              class="manual-hold-btn flex h-36 w-36 flex-col items-center justify-center rounded-full border-4 border-emerald-400/50 bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-2xl shadow-emerald-950/80 transition-transform duration-100 active:scale-95"
+            >
+              <svg class="mb-1" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+              <span class="text-base font-extrabold tracking-wide">YAKALA</span>
+              <span class="text-[10px] font-medium text-emerald-100/90 mt-0.5">Basılı Tut</span>
+            </button>
+          </div>
+
+          <!-- Sıfırla ve İptal / Geri Dön Butonları -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button
+              id="btnResetManualEnroll"
+              type="button"
+              class="rounded-2xl border border-amber-500/30 bg-amber-500/10 py-3 text-xs font-bold text-amber-300 hover:bg-amber-500/20 active:scale-[0.99] transition"
+            >
+              Sıfırla
+            </button>
+            <button
+              id="btnCancelManualEnroll"
+              type="button"
+              class="rounded-2xl border border-slate-700 bg-surface-800 py-3 text-xs font-bold text-slate-200 hover:bg-surface-750 active:scale-[0.99] transition"
+            >
+              İptal ve Geri Dön
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           2. SEKME: 2. YAKALA (Seçici Canlı Yakalama Modu)
+      ====================================================================== -->
+      <section id="tab-yakala" class="tab-panel hidden space-y-4">
+        <div class="rounded-3xl border border-slate-800 bg-gradient-to-b from-surface-850 to-surface-900 p-4 shadow-lg space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="inline-block rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 border border-emerald-500/25">
+              Adım 2 · Seçici Sessiz Kayıt
+            </span>
+            <span id="captureSavedCountBadge" class="rounded-full bg-surface-800 border border-slate-700 px-2.5 py-1 text-xs font-bold text-emerald-300 tabular-nums">
+              0 kayıt
+            </span>
+          </div>
+
+          <!-- Hedef Kişi ve Transkripsiyon Dili Seçimi -->
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label for="targetSpeakerSelect" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Hedef Kişi (Ses İzi)
+              </label>
+              <select
+                id="targetSpeakerSelect"
+                class="w-full rounded-2xl border border-slate-700 bg-surface-950 px-3.5 py-3 text-sm font-medium text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="">Önce 1. Tanıt sekmesinden kişi ekleyin</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="targetLangSelect" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Yazıya Dökme (Transkripsiyon) Dili
+              </label>
+              <select
+                id="targetLangSelect"
+                class="w-full rounded-2xl border border-slate-700 bg-surface-950 px-3.5 py-3 text-sm font-medium text-white focus:border-sky-400 focus:outline-none"
+              >
+                <option value="tr-TR">Türkçe (tr-TR)</option>
+                <option value="en-US">English (en-US)</option>
+                <option value="de-DE">Deutsch (de-DE)</option>
+                <option value="fr-FR">Français (fr-FR)</option>
+                <option value="es-ES">Español (es-ES)</option>
+                <option value="ar-SA">العربية (ar-SA)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Başlat / Durdur Ana Anahtarı -->
+          <button
+            id="btnToggleCapture"
+            type="button"
+            class="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 py-4 px-5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-950/60 transition hover:from-emerald-400 hover:to-teal-500 active:scale-[0.99] flex items-center justify-center gap-2.5"
+          >
+            <span id="captureBtnIcon" class="h-3 w-3 rounded-full bg-slate-950"></span>
+            <span id="captureBtnText">Yakalamayı Başlat</span>
+          </button>
+        </div>
+
+        <!-- Canlı Sinyal, Histerezis Benzerlik ve Durum Kartı -->
+        <div id="liveCaptureTelemetryCard" class="rounded-3xl border border-slate-800 bg-surface-900 p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-slate-400 font-medium">Canlı Karar Durumu</div>
+              <div id="hysteresisStateBadge" class="mt-1 inline-flex items-center gap-2 rounded-xl bg-surface-800 border border-slate-700 px-3 py-1.5 text-sm font-extrabold text-slate-300">
+                <span id="hysteresisDot" class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>
+                <span id="hysteresisStateText">Bekleniyor</span>
+              </div>
+            </div>
+
+            <div class="text-right">
+              <div class="text-[11px] text-slate-400 font-medium">Benzerlik Skoru</div>
+              <div id="similarityScoreText" class="mt-1 text-xl font-extrabold text-sky-400 tabular-nums font-mono">0%</div>
+            </div>
+          </div>
+
+          <!-- Ses Giriş Seviyesi -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Mikrofon Enerjisi (Ham 16kHz)</span>
+              <span id="captureVadLabel" class="font-semibold text-slate-400">VAD: Pasif</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-950 border border-slate-800">
+              <div id="captureLevelBar" class="h-full w-0 rounded-full bg-emerald-400 transition-all duration-75"></div>
+            </div>
+          </div>
+
+          <!-- Teknik Alt Bilgiler -->
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
+            <div class="rounded-xl bg-surface-950 border border-slate-800/80 p-2">
+              <div class="text-[10px] text-slate-500">F0 (Temel)</div>
+              <div id="captureF0Value" class="text-xs font-bold text-slate-200 mt-0.5">-- Hz</div>
+            </div>
+            <div class="rounded-xl bg-surface-950 border border-slate-800/80 p-2">
+              <div class="text-[10px] text-slate-500">Histerezis</div>
+              <div class="text-xs font-bold text-slate-300 mt-0.5">62% / 46%</div>
+            </div>
+            <div class="rounded-xl bg-surface-950 border border-slate-800/80 p-2">
+              <div class="text-[10px] text-slate-500">Kaydedilen</div>
+              <div id="sessionSegmentsCount" class="text-xs font-bold text-emerald-400 mt-0.5">0 parça</div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Hedef konuşmacının sesi uzaktan veya kısık gelse bile MFCC + F0 benzerliği eşiği aştığında otomatik kesit alınır ve taşma önleyici yumuşak güçlendirme (soft limiter) ile kaydedilir. Hoparlör çıkışı tamamen kapalıdır.
+          </p>
+        </div>
+
+        <!-- 3. Dinle Sekmesine Hızlı Geçiş Kartı -->
+        <button
+          type="button"
+          id="btnGoToListenFromCapture"
+          class="w-full rounded-2xl border border-slate-800 bg-surface-900/90 p-3.5 text-left flex items-center justify-between hover:border-sky-500/40 transition"
+        >
+          <div>
+            <div class="text-xs font-bold text-white">Yakalanan Kayıtları Dinle ve Yazıya Dök</div>
+            <div class="text-[11px] text-slate-400">3. Dinle sekmesinde kişi bazlı kayıtları inceleyin.</div>
+          </div>
+          <span class="rounded-xl bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300">3. Dinle →</span>
+        </button>
+      </section>
+
+      <!-- =====================================================================
+           3. SEKME: 3. DİNLE (Kişiye Göre Listeleme, Dinletme ve Yazıya Dökme)
+      ====================================================================== -->
+      <section id="tab-dinle" class="tab-panel hidden space-y-4">
+        <div class="rounded-3xl border border-slate-800 bg-gradient-to-b from-surface-850 to-surface-900 p-4 shadow-lg space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="inline-block rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 border border-indigo-500/25">
+              Adım 3 · Dinle &amp; Yazıya Dök
+            </span>
+            <span id="listenTotalBadge" class="text-xs font-semibold text-slate-400 tabular-nums">0 ses kaydı</span>
+          </div>
+
+          <!-- Kişiye Göre Filtreleme Seçici -->
+          <div>
+            <label for="filterSpeakerSelect" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Kişiye Göre Filtrele
+            </label>
+            <select
+              id="filterSpeakerSelect"
+              class="w-full rounded-2xl border border-slate-700 bg-surface-950 px-3.5 py-3 text-sm font-medium text-white focus:border-sky-400 focus:outline-none"
+            >
+              <option value="ALL">Tüm Kişiler</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Kayıt Kartları Listesi -->
+        <div id="recordingsListContainer" class="space-y-3">
+          <!-- Dinamik olarak doldurulacak -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Alt Sabit Dokunmatik Navigasyon Çubuğu (Tek Elle Kolay Erişim) -->
+    <nav aria-label="Ana adımlar" class="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-slate-800/90 bg-surface-950/95 backdrop-blur-lg" style="padding-bottom: var(--safe-bottom);">
+      <div class="grid grid-cols-3 gap-1 px-2 py-2">
+        <button type="button" data-tab-btn="tanit" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-sky-400 bg-sky-500/10 transition">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <line x1="19" x2="19" y1="8" y2="14" />
+            <line x1="22" x2="16" y1="11" y2="11" />
+          </svg>
+          <span class="text-[11px] font-bold">1. Tanıt</span>
+        </button>
+
+        <button type="button" data-tab-btn="yakala" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-slate-400 hover:text-slate-200 transition">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" x2="12" y1="19" y2="22" />
+          </svg>
+          <span class="text-[11px] font-semibold">2. Yakala</span>
+        </button>
+
+        <button type="button" data-tab-btn="dinle" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-slate-400 hover:text-slate-200 transition">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span class="text-[11px] font-semibold">3. Dinle</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =========================================================================
+       UYGULAMA MANTIĞI: PWA, IndexedDB, AudioWorklet, Web Worker DSP, UI
+  ========================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. PWA MANIFEST & SERVICE WORKER KURULUMU (HTTP/HTTPS UYUMLU)
+      ===================================================================== */
+      function createSvgIconDataUrl(size = 512) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="112" fill="#090d16"/>
+          <circle cx="256" cy="256" r="168" fill="#0ea5e9" fill-opacity="0.10" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="6"/>
+          <circle cx="256" cy="256" r="44" fill="#38bdf8"/>
+          <path d="M174 188C152 210 140 232 140 256C140 280 152 302 174 324" stroke="#38bdf8" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <path d="M338 188C360 210 372 232 372 256C372 280 360 302 338 324" stroke="#34d399" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <path d="M124 138C88 174 70 213 70 256C70 299 88 338 124 374" stroke="#38bdf8" stroke-width="16" stroke-linecap="round" stroke-opacity="0.6" fill="none"/>
+          <path d="M388 138C424 174 442 213 442 256C442 299 424 338 388 374" stroke="#34d399" stroke-width="16" stroke-linecap="round" stroke-opacity="0.6" fill="none"/>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      function setupPwaManifestAndServiceWorker() {
+        const isSecureContext = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        const isFileProtocol = location.protocol === 'file:';
+
+        try {
+          const icon192 = createSvgIconDataUrl(192);
+          const icon512 = createSvgIconDataUrl(512);
+          const manifestObj = {
+            name: 'Ses İzi — Akıllı Konuşmacı Kayıt',
+            short_name: 'Ses İzi',
+            description: 'Belirli kişinin sesini öğrenen, kısık/uzak konuşmaları seçici kaydeden ve yazıya döken PWA.',
+            start_url: './',
+            scope: './',
+            display: 'standalone',
+            orientation: 'portrait',
+            theme_color: '#090d16',
+            background_color: '#090d16',
+            lang: 'tr',
+            icons: [
+              { src: icon192, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+              { src: icon512, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            ]
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          let linkEl = document.querySelector('link[rel="manifest"]');
+          if (!linkEl) {
+            linkEl = document.createElement('link');
+            linkEl.rel = 'manifest';
+            document.head.appendChild(linkEl);
+          }
+          linkEl.href = manifestUrl;
+        } catch (err) {
+          console.warn('Manifest oluşturulamadı:', err);
+        }
+
+        if (isFileProtocol) {
+          addDiagnosticBanner(
+            'file-protocol',
+            'amber',
+            'Yerel Dosya Bağlamı (file://) Algılandı',
+            'Tarayıcı güvenlik politikaları gereği mikrofon erişimi (getUserMedia) ve Service Worker en sağlıklı biçimde HTTPS üzerinden (örneğin GitHub Pages veya yerel HTTPS sunucu) çalışır. Lütfen uygulamayı HTTPS ile açın.'
+          );
+        } else if (!isSecureContext) {
+          addDiagnosticBanner(
+            'non-https',
+            'rose',
+            'HTTPS Bağlantısı Gerekli',
+            'Mikrofon erişimi, Service Worker ve Screen Wake Lock API güvenli bağlam (HTTPS) gerektirir. Uygulamayı HTTPS adresi üzerinden açın.'
+          );
+        }
+
+        if ('serviceWorker' in navigator && isSecureContext && !isFileProtocol) {
+          const swCode = `
+            const CACHE_NAME = 'ses-izi-shell-v1';
+            self.addEventListener('install', (event) => {
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => {
+                  const url = self.registration && self.registration.scope ? self.registration.scope : './';
+                  return cache.addAll([url]).catch(() => {});
+                }).then(() => self.skipWaiting())
+              );
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(
+                caches.keys().then((keys) => Promise.all(
+                  keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                )).then(() => self.clients.claim())
+              );
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                caches.match(event.request).then((cached) => {
+                  const networkFetch = fetch(event.request).then((resp) => {
+                    if (resp && resp.status === 200 && resp.type === 'basic') {
+                      const clone = resp.clone();
+                      caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)).catch(() => {});
+                    }
+                    return resp;
+                  }).catch(() => cached);
+                  return cached || networkFetch;
+                })
+              );
+            });
+          `;
+          try {
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl, { scope: './' }).catch((err) => {
+              console.warn('Service Worker kaydı başarısız:', err);
+            });
+          } catch (err) {
+            console.warn('Service Worker blob hatası:', err);
+          }
+        }
+      }
+
+      /* =====================================================================
+         2. ARAYÜZ YARDIMCILARI, BANNER VE TOAST MESAJ KUTUSU
+      ===================================================================== */
+      const banners = new Map();
+      let toastTimer = null;
+
+      function showToast(message, type = 'info') {
+        const box = document.getElementById('toastBox');
+        const inner = document.getElementById('toastInner');
+        const icon = document.getElementById('toastIcon');
+        const msgEl = document.getElementById('toastMessage');
+
+        msgEl.textContent = message;
+        inner.className = 'rounded-2xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-md flex items-center gap-2.5 ';
+
+        if (type === 'success') {
+          inner.className += 'border-emerald-400/40 bg-surface-850/95 text-emerald-100';
+          icon.className = 'h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0';
+        } else if (type === 'error') {
+          inner.className += 'border-rose-400/40 bg-surface-850/95 text-rose-100';
+          icon.className = 'h-2.5 w-2.5 rounded-full bg-rose-400 shrink-0';
+        } else if (type === 'warn') {
+          inner.className += 'border-amber-400/40 bg-surface-850/95 text-amber-100';
+          icon.className = 'h-2.5 w-2.5 rounded-full bg-amber-400 shrink-0';
+        } else {
+          inner.className += 'border-sky-400/40 bg-surface-850/95 text-slate-100';
+          icon.className = 'h-2.5 w-2.5 rounded-full bg-sky-400 shrink-0';
+        }
+
+        box.classList.remove('opacity-0', '-translate-y-2');
+        box.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.remove('opacity-100', 'translate-y-0');
+          box.classList.add('opacity-0', '-translate-y-2');
+        }, 3200);
+      }
+
+      function addDiagnosticBanner(id, severity, title, body) {
+        banners.set(id, { id, severity, title, body });
+        renderDiagnosticBanners();
+      }
+
+      function removeDiagnosticBanner(id) {
+        if (banners.has(id)) {
+          banners.delete(id);
+          renderDiagnosticBanners();
+        }
+      }
+
+      function renderDiagnosticBanners() {
+        const container = document.getElementById('alertBannerContainer');
+        container.innerHTML = '';
+
+        banners.forEach((b) => {
+          const el = document.createElement('div');
+          const palette = b.severity === 'rose'
+            ? 'border-rose-500/40 bg-rose-950/50 text-rose-100'
+            : b.severity === 'amber'
+              ? 'border-amber-500/40 bg-amber-950/45 text-amber-100'
+              : 'border-sky-500/35 bg-sky-950/40 text-sky-100';
+
+          el.className = `rounded-2xl border ${palette} p-3.5 text-xs shadow-md`;
+          el.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-bold text-white">${escapeHtml(b.title)}</div>
+              <button type="button" data-dismiss-banner="${escapeHtml(b.id)}" class="text-[11px] opacity-75 hover:opacity-100 px-1.5 py-0.5 rounded bg-black/20">Kapat</button>
+            </div>
+            <p class="mt-1 leading-relaxed opacity-90">${escapeHtml(b.body)}</p>
+          `;
+          el.querySelector('[data-dismiss-banner]').addEventListener('click', () => removeDiagnosticBanner(b.id));
+          container.appendChild(el);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatDuration(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        if (s < 60) return `${s.toFixed(1)} sn`;
+        const m = Math.floor(s / 60);
+        const rem = (s % 60).toFixed(0).padStart(2, '0');
+        return `${m}:${rem} dk`;
+      }
+
+      function formatDateTr(ts) {
+        try {
+          return new Intl.DateTimeFormat('tr-TR', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+          }).format(new Date(ts));
+        } catch {
+          return '';
+        }
+      }
+
+      /* =====================================================================
+         3. INDEXEDDB KATMANI (Kişi Profilleri + Ses Kayıtları ve Metinleri)
+      ===================================================================== */
+      const DB_NAME = 'SesIziDB_v1';
+      const DB_VERSION = 1;
+      let dbInstance = null;
+
+      function openSesIziDb() {
+        return new Promise((resolve, reject) => {
+          if (dbInstance) return resolve(dbInstance);
+          if (!('indexedDB' in window)) {
+            return reject(new Error('Tarayıcınız IndexedDB veritabanını desteklemiyor.'));
+          }
+
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+          req.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains('speakers')) {
+              const spStore = db.createObjectStore('speakers', { keyPath: 'id' });
+              spStore.createIndex('createdAt', 'createdAt', { unique: false });
+            }
+            if (!db.objectStoreNames.contains('recordings')) {
+              const recStore = db.createObjectStore('recordings', { keyPath: 'id' });
+              recStore.createIndex('speakerId', 'speakerId', { unique: false });
+              recStore.createIndex('createdAt', 'createdAt', { unique: false });
+            }
+          };
+
+          req.onsuccess = () => {
+            dbInstance = req.result;
+            resolve(dbInstance);
+          };
+
+          req.onerror = () => {
+            reject(req.error || new Error('IndexedDB açılamadı.'));
+          };
+        });
+      }
+
+      async function dbGetAllSpeakers() {
+        const db = await openSesIziDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('speakers', 'readonly');
+          const store = tx.objectStore('speakers');
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const list = (req.result || []).sort((a, b) => a.createdAt - b.createdAt);
+            resolve(list);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbPutSpeaker(speaker) {
+        const db = await openSesIziDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('speakers', 'readwrite');
+          const store = tx.objectStore('speakers');
+          const req = store.put(speaker);
+          req.onsuccess = () => resolve(speaker);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbDeleteSpeakerAndRecordings(speakerId) {
+        const db = await openSesIziDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['speakers', 'recordings'], 'readwrite');
+          const spStore = tx.objectStore('speakers');
+          const recStore = tx.objectStore('recordings');
+
+          spStore.delete(speakerId);
+          const idx = recStore.index('speakerId');
+          const cursorReq = idx.openCursor(IDBKeyRange.only(speakerId));
+          cursorReq.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+              cursor.delete();
+              cursor.continue();
+            }
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function dbPutRecording(record) {
+        const db = await openSesIziDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('recordings', 'readwrite');
+          const store = tx.objectStore('recordings');
+          const req = store.put(record);
+          req.onsuccess = () => resolve(record);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbGetAllRecordings() {
+        const db = await openSesIziDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('recordings', 'readonly');
+          const store = tx.objectStore('recordings');
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const list = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+            resolve(list);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbDeleteRecording(recId) {
+        const db = await openSesIziDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('recordings', 'readwrite');
+          const store = tx.objectStore('recordings');
+          const req = store.delete(recId);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function generateNextSequentialName(existingSpeakers) {
+        const usedNumbers = new Set();
+        for (const sp of existingSpeakers) {
+          const m = String(sp.name || '').trim().match(/^(\d+)\.\s*kişi$/i);
+          if (m) usedNumbers.add(parseInt(m[1], 10));
+        }
+        let n = 1;
+        while (usedNumbers.has(n)) n++;
+        return `${n}. kişi`;
+      }
+
+      /* =====================================================================
+         4. SCREEN WAKE LOCK YÖNETİCİSİ
+      ===================================================================== */
+      const wakeLockManager = {
+        sentinel: null,
+        desiredActive: false,
+
+        isSupported() {
+          return 'wakeLock' in navigator && typeof navigator.wakeLock.request === 'function';
+        },
+
+        updateBadge(active, unsupported = false) {
+          const dot = document.getElementById('wakeLockDot');
+          const text = document.getElementById('wakeLockText');
+          if (!dot || !text) return;
+          if (unsupported) {
+            dot.className = 'h-1.5 w-1.5 rounded-full bg-amber-400';
+            text.textContent = 'Kısıtlı';
+          } else if (active) {
+            dot.className = 'h-1.5 w-1.5 rounded-full bg-emerald-400';
+            text.textContent = 'Açık';
+          } else {
+            dot.className = 'h-1.5 w-1.5 rounded-full bg-slate-500';
+            text.textContent = 'Ekran';
+          }
+        },
+
+        async acquire() {
+          this.desiredActive = true;
+          if (!this.isSupported()) {
+            this.updateBadge(false, true);
+            return;
+          }
+          try {
+            if (this.sentinel && !this.sentinel.released) {
+              this.updateBadge(true, false);
+              return;
+            }
+            this.sentinel = await navigator.wakeLock.request('screen');
+            this.updateBadge(true, false);
+            this.sentinel.addEventListener('release', () => {
+              this.sentinel = null;
+              if (!this.desiredActive) {
+                this.updateBadge(false, false);
+              }
+            });
+          } catch (err) {
+            console.warn('Wake Lock alınamadı:', err);
+            this.updateBadge(false, true);
+          }
+        },
+
+        async release() {
+          this.desiredActive = false;
+          try {
+            if (this.sentinel && !this.sentinel.released) {
+              await this.sentinel.release();
+            }
+          } catch (err) {
+            console.warn('Wake Lock bırakılamadı:', err);
+          } finally {
+            this.sentinel = null;
+            this.updateBadge(false, false);
+          }
+        },
+
+        async onVisibilityChange() {
+          if (document.visibilityState === 'visible' && this.desiredActive) {
+            await this.acquire();
+          }
+        }
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        wakeLockManager.onVisibilityChange();
+      });
+
+      /* =====================================================================
+         5. WEB WORKER DSP & KONUŞMACI TANIMA MOTORU (16kHz, 100Hz HPF,
+            0.97 Pre-emphasis, Uyarlanabilir VAD, 24-Band Mel -> MFCC c1..c12,
+            Otokorelasyon F0, Histerezis Benzerlik & Soft Limiter)
+      ===================================================================== */
+      function createDspWorker() {
+        const workerSource = `
+          'use strict';
+
+          const TARGET_SR = 16000;
+          const FRAME_SIZE = 512; // 32 ms @ 16 kHz
+          const HOP_SIZE = 256;   // 16 ms @ 16 kHz
+          const NUM_MEL_FILTERS = 24;
+          const NUM_MFCC = 12;    // c1 .. c12
+
+          // 100 Hz Birinci Derece Yüksek Geçiren Filtre durumu
+          let hpPrevX = 0;
+          let hpPrevY = 0;
+          const HP_RC = 1.0 / (2.0 * Math.PI * 100.0);
+          const HP_DT = 1.0 / TARGET_SR;
+          const HP_ALPHA = HP_RC / (HP_RC + HP_DT);
+
+          // 0.97 Önvurgulama (Pre-emphasis) durumu
+          let prePrevX = 0;
+          const PRE_ALPHA = 0.97;
+
+          // Uyarlanabilir Gürültü Tabanlı VAD durumu
+          let noiseFloorRms = 0.004;
+          let speechFramesCount = 0;
+          let isSpeechActive = false;
+
+          // Histerezis Benzerlik durumu (Çift eşikli karar: yüksek giriş, düşük çıkış)
+          let smoothedSimilarity = 0;
+          let hysteresisLocked = false;
+          const ENTER_THRESHOLD = 0.62;
+          const EXIT_THRESHOLD = 0.46;
+
+          // Mod ve Hedef Profil durumu
+          let currentMode = 'idle'; // 'idle' | 'auto-enroll' | 'manual-enroll' | 'capture'
+          let manualHolding = false;
+          let activeProfile = null;
+
+          // Öğrenme biriktirici
+          let enrolledFrameCount = 0;
+          let targetEnrollmentFrames = 250; // ~4.0 sn temiz konuşma (16ms hop)
+          let sumMfcc = new Float64Array(NUM_MFCC);
+          let sumSqMfcc = new Float64Array(NUM_MFCC);
+          let f0List = [];
+
+          // Yakalanan konuşma kesiti biriktirici (ham/yüksek geçiren temiz kesit)
+          let ringSamples = new Float32Array(0);
+          let segmentSamples = [];
+          let segmentFrameCount = 0;
+          let silenceRunFrames = 0;
+          const MAX_SILENCE_FRAMES_IN_SEG = 24; // ~384 ms duraklama toleransı
+          const MIN_SEGMENT_FRAMES = 22;        // en az ~350 ms konuşma kesiti
+
+          // Pencere & Mel Filtre Bankası önbelleği
+          const hannWindow = new Float64Array(FRAME_SIZE);
+          for (let i = 0; i < FRAME_SIZE; i++) {
+            hannWindow[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (FRAME_SIZE - 1)));
+          }
+
+          function hzToMel(hz) {
+            return 2595 * Math.log10(1 + hz / 700);
+          }
+
+          function melToHz(mel) {
+            return 700 * (Math.pow(10, mel / 2595) - 1);
+          }
+
+          const fftBins = FRAME_SIZE / 2 + 1;
+          const melFilterBank = buildMelFilterBank(TARGET_SR, FRAME_SIZE, NUM_MEL_FILTERS, 100, 7600);
+          const dctMatrix = buildDctMatrix(NUM_MFCC, NUM_MEL_FILTERS);
+
+          function buildMelFilterBank(sr, fftSize, numFilters, minHz, maxHz) {
+            const nFreqs = fftSize / 2 + 1;
+            const minMel = hzToMel(minHz);
+            const maxMel = hzToMel(maxHz);
+            const melPoints = new Float64Array(numFilters + 2);
+            for (let i = 0; i < numFilters + 2; i++) {
+              melPoints[i] = minMel + (i * (maxMel - minMel)) / (numFilters + 1);
+            }
+            const binFreqs = new Float64Array(nFreqs);
+            for (let k = 0; k < nFreqs; k++) {
+              binFreqs[k] = (k * sr) / fftSize;
+            }
+            const hzPoints = new Float64Array(numFilters + 2);
+            for (let i = 0; i < numFilters + 2; i++) {
+              hzPoints[i] = melToHz(melPoints[i]);
+            }
+
+            const bank = [];
+            for (let m = 1; m <= numFilters; m++) {
+              const weights = new Float64Array(nFreqs);
+              const left = hzPoints[m - 1];
+              const center = hzPoints[m];
+              const right = hzPoints[m + 1];
+              for (let k = 0; k < nFreqs; k++) {
+                const f = binFreqs[k];
+                if (f > left && f <= center && center > left) {
+                  weights[k] = (f - left) / (center - left);
+                } else if (f > center && f < right && right > center) {
+                  weights[k] = (right - f) / (right - center);
+                }
+              }
+              bank.push(weights);
+            }
+            return bank;
+          }
+
+          function buildDctMatrix(numCoeffs, numFilters) {
+            const mat = [];
+            for (let k = 1; k <= numCoeffs; k++) { // c1 .. c12
+              const row = new Float64Array(numFilters);
+              for (let m = 0; m < numFilters; m++) {
+                row[m] = Math.cos((Math.PI * k * (m + 0.5)) / numFilters);
+              }
+              mat.push(row);
+            }
+            return mat;
+          }
+
+          // Gerçek zamanlı ayrık genlik spektrumu (Goertzel / DFT özet)
+          function computePowerSpectrum(windowedFrame) {
+            const spec = new Float64Array(fftBins);
+            const twoPiOverN = (2 * Math.PI) / FRAME_SIZE;
+            for (let k = 0; k < fftBins; k++) {
+              let re = 0;
+              let im = 0;
+              const angleStep = twoPiOverN * k;
+              for (let n = 0; n < FRAME_SIZE; n++) {
+                const v = windowedFrame[n];
+                const theta = angleStep * n;
+                re += v * Math.cos(theta);
+                im -= v * Math.sin(theta);
+              }
+              spec[k] = (re * re + im * im) / FRAME_SIZE;
+            }
+            return spec;
+          }
+
+          // 24 bant Mel enerjisinden c1..c12 MFCC çıkarımı
+          function extractMfcc12(powerSpec) {
+            const logMel = new Float64Array(NUM_MEL_FILTERS);
+            for (let m = 0; m < NUM_MEL_FILTERS; m++) {
+              const w = melFilterBank[m];
+              let energy = 0;
+              for (let k = 0; k < fftBins; k++) {
+                energy += powerSpec[k] * w[k];
+              }
+              logMel[m] = Math.log(Math.max(energy, 1e-10));
+            }
+            const mfcc = new Float64Array(NUM_MFCC);
+            for (let i = 0; i < NUM_MFCC; i++) {
+              const row = dctMatrix[i];
+              let sum = 0;
+              for (let m = 0; m < NUM_MEL_FILTERS; m++) {
+                sum += row[m] * logMel[m];
+              }
+              mfcc[i] = sum;
+            }
+            return mfcc;
+          }
+
+          // Otokorelasyon tabanlı Temel Frekans (F0) kestirimi (70 Hz - 420 Hz insan konuşma bandı)
+          function estimatePitchF0(frame) {
+            const minLag = Math.floor(TARGET_SR / 420); // ~38 örnek
+            const maxLag = Math.min(FRAME_SIZE - 1, Math.floor(TARGET_SR / 70)); // ~228 örnek
+            let bestLag = -1;
+            let bestCorr = 0;
+
+            let energy0 = 0;
+            for (let i = 0; i < FRAME_SIZE; i++) {
+              energy0 += frame[i] * frame[i];
+            }
+            if (energy0 < 1e-8) return 0;
+
+            for (let lag = minLag; lag <= maxLag; lag++) {
+              let corr = 0;
+              let energyLag = 0;
+              for (let i = 0; i < FRAME_SIZE - lag; i++) {
+                const a = frame[i];
+                const b = frame[i + lag];
+                corr += a * b;
+                energyLag += b * b;
+              }
+              const denom = Math.sqrt(energy0 * energyLag) + 1e-10;
+              const normCorr = corr / denom;
+              if (normCorr > bestCorr) {
+                bestCorr = normCorr;
+                bestLag = lag;
+              }
+            }
+
+            if (bestLag > 0 && bestCorr > 0.32) {
+              return TARGET_SR / bestLag;
+            }
+            return 0;
+          }
+
+          // 16 kHz'e doğrusal/enterpolasyonlu örnekleme dönüşümü
+          function resampleTo16k(samples, inputSr) {
+            if (!samples || samples.length === 0) return new Float32Array(0);
+            if (Math.abs(inputSr - TARGET_SR) < 1) {
+              return samples;
+            }
+            const ratio = inputSr / TARGET_SR;
+            const outLen = Math.floor(samples.length / ratio);
+            const out = new Float32Array(outLen);
+            for (let i = 0; i < outLen; i++) {
+              const pos = i * ratio;
+              const idx = Math.floor(pos);
+              const frac = pos - idx;
+              const s0 = samples[idx] || 0;
+              const s1 = samples[Math.min(idx + 1, samples.length - 1)] || 0;
+              out[i] = s0 + frac * (s1 - s0);
+            }
+            return out;
+          }
+
+          // ~100 Hz Yüksek Geçiren Filtre + 0.97 Önvurgulama Filtresi
+          function preprocessSample(rawSample) {
+            // 1) ~100 Hz Yüksek Geçiren Filtre (alt frekans uğultu ve rüzgar azaltma)
+            const hpY = HP_ALPHA * (hpPrevY + rawSample - hpPrevX);
+            hpPrevX = rawSample;
+            hpPrevY = hpY;
+
+            // 2) 0.97 Önvurgulama (yüksek frekans konuşma detaylarını belirginleştirme)
+            const preY = hpY - PRE_ALPHA * prePrevX;
+            prePrevX = hpY;
+
+            return { hpSample: hpY, preSample: preY };
+          }
+
+          function computeRms(buf) {
+            let sum = 0;
+            for (let i = 0; i < buf.length; i++) {
+              sum += buf[i] * buf[i];
+            }
+            return Math.sqrt(sum / Math.max(1, buf.length));
+          }
+
+          // Kosinüs + öklid hibrit benzerlik skoru (0..1)
+          function computeSpeakerSimilarity(mfcc, f0, profile) {
+            if (!profile || !profile.mfccMean || profile.mfccMean.length !== NUM_MFCC) {
+              return 0;
+            }
+            let dot = 0;
+            let normA = 0;
+            let normB = 0;
+            let weightedSqDiff = 0;
+
+            for (let i = 0; i < NUM_MFCC; i++) {
+              const a = mfcc[i];
+              const b = profile.mfccMean[i];
+              const std = (profile.mfccStd && profile.mfccStd[i]) ? Math.max(profile.mfccStd[i], 1.2) : 4.0;
+              dot += a * b;
+              normA += a * a;
+              normB += b * b;
+              const z = (a - b) / std;
+              weightedSqDiff += z * z;
+            }
+
+            const cosSim = dot / (Math.sqrt(normA * normB) + 1e-8);
+            const cosNorm = Math.max(0, Math.min(1, (cosSim + 0.25) / 1.25));
+            const distScore = Math.exp(-weightedSqDiff / (2.4 * NUM_MFCC));
+
+            let f0Score = 0.65;
+            if (f0 > 0 && profile.f0Mean && profile.f0Mean > 0) {
+              const f0DiffRatio = Math.abs(f0 - profile.f0Mean) / Math.max(80, profile.f0Mean);
+              f0Score = Math.max(0, Math.min(1, 1 - f0DiffRatio * 1.4));
+            }
+
+            return 0.50 * cosNorm + 0.35 * distScore + 0.15 * f0Score;
+          }
+
+          // Soft limiter & tepe normalizasyonu (uzak/kısık konuşmaları taşmasız dinlenebilir yapar)
+          function applySoftLimiterAndNormalize(floatArray) {
+            if (!floatArray || floatArray.length === 0) return new Float32Array(0);
+            let peak = 0;
+            for (let i = 0; i < floatArray.length; i++) {
+              const absVal = Math.abs(floatArray[i]);
+              if (absVal > peak) peak = absVal;
+            }
+
+            // Hedef tepe seviyesi: kısık sesleri yükseltirken taşmayı (clipping) önle
+            const desiredPeak = 0.82;
+            const gain = peak > 1e-5 ? Math.min(8.0, desiredPeak / peak) : 1.0;
+
+            const out = new Float32Array(floatArray.length);
+            const drive = 1.35;
+            const tanhNorm = Math.tanh(drive);
+
+            for (let i = 0; i < floatArray.length; i++) {
+              const boosted = floatArray[i] * gain;
+              // Yumuşak satürasyon (soft clipping)
+              out[i] = Math.tanh(boosted * drive) / tanhNorm;
+            }
+            return out;
+          }
+
+          function finalizeAndEmitSegment() {
+            if (segmentFrameCount >= MIN_SEGMENT_FRAMES && segmentSamples.length > 0) {
+              const totalLen = segmentSamples.reduce((acc, arr) => acc + arr.length, 0);
+              const merged = new Float32Array(totalLen);
+              let offset = 0;
+              for (const chunk of segmentSamples) {
+                merged.set(chunk, offset);
+                offset += chunk.length;
+              }
+              const enhanced = applySoftLimiterAndNormalize(merged);
+              const durationSec = enhanced.length / TARGET_SR;
+              self.postMessage(
+                { type: 'segment-captured', audio16k: enhanced, durationSec },
+                [enhanced.buffer]
+              );
+            }
+            segmentSamples = [];
+            segmentFrameCount = 0;
+            silenceRunFrames = 0;
+          }
+
+          function resetEnrollmentAccumulators() {
+            enrolledFrameCount = 0;
+            sumMfcc = new Float64Array(NUM_MFCC);
+            sumSqMfcc = new Float64Array(NUM_MFCC);
+            f0List = [];
+          }
+
+          function process16kChunk(chunk16k) {
+            if (!chunk16k || chunk16k.length === 0) return;
+
+            const hpChunk = new Float32Array(chunk16k.length);
+            const preChunk = new Float32Array(chunk16k.length);
+
+            for (let i = 0; i < chunk16k.length; i++) {
+              const res = preprocessSample(chunk16k[i]);
+              hpChunk[i] = res.hpSample;
+              preChunk[i] = res.preSample;
+            }
+
+            // Ring buffer güncelle
+            const nextRing = new Float32Array(ringSamples.length + preChunk.length);
+            nextRing.set(ringSamples, 0);
+            nextRing.set(preChunk, ringSamples.length);
+
+            let pos = 0;
+            while (pos + FRAME_SIZE <= nextRing.length) {
+              const framePre = nextRing.subarray(pos, pos + FRAME_SIZE);
+              const rms = computeRms(framePre);
+
+              // Uyarlanabilir gürültü tabanı güncellemesi (konuşma yokken yavaşça uyum sağlar)
+              const dynamicThreshold = Math.max(0.006, noiseFloorRms * 2.25);
+              const isEnergySpeech = rms > dynamicThreshold;
+
+              if (!isEnergySpeech) {
+                noiseFloorRms = 0.96 * noiseFloorRms + 0.04 * Math.max(0.001, rms);
+                speechFramesCount = Math.max(0, speechFramesCount - 1);
+              } else {
+                speechFramesCount++;
+              }
+
+              isSpeechActive = speechFramesCount >= 2 || rms > noiseFloorRms * 3.1;
+
+              const windowed = new Float64Array(FRAME_SIZE);
+              for (let i = 0; i < FRAME_SIZE; i++) {
+                windowed[i] = framePre[i] * hannWindow[i];
+              }
+
+              const spec = computePowerSpectrum(windowed);
+              const mfcc = extractMfcc12(spec);
+              const f0 = estimatePitchF0(framePre);
+
+              // Modlara göre işleme
+              if (currentMode === 'auto-enroll') {
+                // Otomatik tanıma: yeterli enerji + konuşma karakteristiği (F0 veya spektral enerji)
+                const hasSpeechChar = isSpeechActive && (f0 > 0 || rms > noiseFloorRms * 2.6);
+                if (hasSpeechChar) {
+                  enrolledFrameCount++;
+                  for (let i = 0; i < NUM_MFCC; i++) {
+                    sumMfcc[i] += mfcc[i];
+                    sumSqMfcc[i] += mfcc[i] * mfcc[i];
+                  }
+                  if (f0 > 0) f0List.push(f0);
+                }
+
+                const pct = Math.min(100, Math.round((enrolledFrameCount / targetEnrollmentFrames) * 100));
+                self.postMessage({
+                  type: 'enroll-progress',
+                  mode: 'auto',
+                  progressPct: pct,
+                  rms,
+                  isSpeech: hasSpeechChar,
+                  f0,
+                  cleanSec: (enrolledFrameCount * HOP_SIZE) / TARGET_SR,
+                  targetSec: (targetEnrollmentFrames * HOP_SIZE) / TARGET_SR
+                });
+
+                if (enrolledFrameCount >= targetEnrollmentFrames) {
+                  emitBuiltProfile('auto');
+                }
+              } else if (currentMode === 'manual-enroll') {
+                // Manuel tanıma: kullanıcı "Yakala" butonuna basılı tutarken temiz kesitleri al
+                const canAccept = manualHolding && rms > Math.max(0.0035, noiseFloorRms * 1.45);
+                if (canAccept) {
+                  enrolledFrameCount++;
+                  for (let i = 0; i < NUM_MFCC; i++) {
+                    sumMfcc[i] += mfcc[i];
+                    sumSqMfcc[i] += mfcc[i] * mfcc[i];
+                  }
+                  if (f0 > 0) f0List.push(f0);
+                }
+
+                const pct = Math.min(100, Math.round((enrolledFrameCount / targetEnrollmentFrames) * 100));
+                self.postMessage({
+                  type: 'enroll-progress',
+                  mode: 'manual',
+                  progressPct: pct,
+                  rms,
+                  isSpeech: canAccept,
+                  holding: manualHolding,
+                  f0,
+                  cleanSec: (enrolledFrameCount * HOP_SIZE) / TARGET_SR,
+                  targetSec: (targetEnrollmentFrames * HOP_SIZE) / TARGET_SR
+                });
+
+                if (enrolledFrameCount >= targetEnrollmentFrames) {
+                  emitBuiltProfile('manual');
+                }
+              } else if (currentMode === 'capture' && activeProfile) {
+                // Seçici canlı yakalama: VAD + MFCC/F0 benzerliği + Histerezis
+                let rawSim = 0;
+                if (isSpeechActive) {
+                  rawSim = computeSpeakerSimilarity(mfcc, f0, activeProfile);
+                }
+                smoothedSimilarity = 0.72 * smoothedSimilarity + 0.28 * rawSim;
+
+                if (!hysteresisLocked && isSpeechActive && smoothedSimilarity >= ENTER_THRESHOLD) {
+                  hysteresisLocked = true;
+                } else if (hysteresisLocked && (!isSpeechActive || smoothedSimilarity < EXIT_THRESHOLD)) {
+                  hysteresisLocked = false;
+                }
+
+                // Kaynak yüksek geçiren ses diliminden karşılık gelen pencereyi kesite ekle
+                const hpFrame = hpChunk.subarray(
+                  Math.max(0, Math.min(hpChunk.length - HOP_SIZE, pos % Math.max(1, hpChunk.length))),
+                  Math.min(hpChunk.length, Math.max(0, pos % Math.max(1, hpChunk.length)) + HOP_SIZE)
+                );
+
+                if (hysteresisLocked) {
+                  silenceRunFrames = 0;
+                  segmentFrameCount++;
+                  // Tüm 16kHz chunk'ı biriktirerek kesintisiz cümle/ifade kaydı oluştur
+                  segmentSamples.push(new Float32Array(hpChunk));
+                } else if (segmentFrameCount > 0) {
+                  silenceRunFrames++;
+                  segmentSamples.push(new Float32Array(hpChunk));
+                  if (silenceRunFrames >= MAX_SILENCE_FRAMES_IN_SEG) {
+                    finalizeAndEmitSegment();
+                  }
+                }
+
+                self.postMessage({
+                  type: 'capture-telemetry',
+                  rms,
+                  isSpeech: isSpeechActive,
+                  similarity: smoothedSimilarity,
+                  capturingTarget: hysteresisLocked,
+                  f0
+                });
+              }
+
+              pos += HOP_SIZE;
+            }
+
+            ringSamples = nextRing.slice(pos);
+          }
+
+          function emitBuiltProfile(sourceMode) {
+            const count = Math.max(1, enrolledFrameCount);
+            const mfccMean = new Array(NUM_MFCC);
+            const mfccStd = new Array(NUM_MFCC);
+            for (let i = 0; i < NUM_MFCC; i++) {
+              const mean = sumMfcc[i] / count;
+              const variance = Math.max(0.01, sumSqMfcc[i] / count - mean * mean);
+              mfccMean[i] = mean;
+              mfccStd[i] = Math.sqrt(variance);
+            }
+
+            let f0Mean = 0;
+            if (f0List.length > 0) {
+              f0Mean = f0List.reduce((a, b) => a + b, 0) / f0List.length;
+            }
+
+            const built = {
+              mfccMean,
+              mfccStd,
+              f0Mean,
+              frameCount: enrolledFrameCount,
+              durationSec: (enrolledFrameCount * HOP_SIZE) / TARGET_SR,
+              method: sourceMode
+            };
+
+            currentMode = 'idle';
+            manualHolding = false;
+            resetEnrollmentAccumulators();
+
+            self.postMessage({
+              type: 'enrollment-complete',
+              mode: sourceMode,
+              profile: built
+            });
+          }
+
+          self.onmessage = function(e) {
+            const msg = e.data || {};
+            if (msg.type === 'set-mode') {
+              if (currentMode === 'capture' && msg.mode !== 'capture') {
+                finalizeAndEmitSegment();
+              }
+              currentMode = msg.mode || 'idle';
+              manualHolding = false;
+              hysteresisLocked = false;
+              smoothedSimilarity = 0;
+              if (msg.targetSec) {
+                targetEnrollmentFrames = Math.max(60, Math.round((msg.targetSec * TARGET_SR) / HOP_SIZE));
+              }
+              if (msg.resetAccumulators) {
+                resetEnrollmentAccumulators();
+                segmentSamples = [];
+                segmentFrameCount = 0;
+                silenceRunFrames = 0;
+                ringSamples = new Float32Array(0);
+              }
+            } else if (msg.type === 'set-profile') {
+              activeProfile = msg.profile || null;
+              hysteresisLocked = false;
+              smoothedSimilarity = 0;
+            } else if (msg.type === 'set-manual-hold') {
+              manualHolding = Boolean(msg.holding);
+            } else if (msg.type === 'reset-enrollment') {
+              resetEnrollmentAccumulators();
+              self.postMessage({
+                type: 'enroll-progress',
+                mode: 'manual',
+                progressPct: 0,
+                rms: 0,
+                isSpeech: false,
+                holding: manualHolding,
+                f0: 0,
+                cleanSec: 0,
+                targetSec: (targetEnrollmentFrames * HOP_SIZE) / TARGET_SR
+              });
+            } else if (msg.type === 'audio-chunk') {
+              const samples = new Float32Array(msg.samples);
+              const sr = Number(msg.sampleRate) || TARGET_SR;
+              const resampled = resampleTo16k(samples, sr);
+              process16kChunk(resampled);
+            }
+          };
+        `;
+
+        const blob = new Blob([workerSource], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        const worker = new Worker(url);
+        worker._blobUrl = url;
+        return worker;
+      }
+
+      /* =====================================================================
+         6. MİKROFON & AUDIOWORKLET YÖNETİCİSİ (SIFIR HOPARLÖR ÇIKIŞI)
+      ===================================================================== */
+      const audioEngine = {
+        audioCtx: null,
+        mediaStream: null,
+        sourceNode: null,
+        workletNode: null,
+        scriptProcessorFallback: null,
+        silentSink: null,
+        worker: null,
+        isRunning: false,
+
+        async ensureWorker() {
+          if (!this.worker) {
+            this.worker = createDspWorker();
+            this.worker.onmessage = (event) => handleWorkerMessage(event.data);
+            this.worker.onerror = (err) => {
+              console.error('DSP Worker hatası:', err);
+              showToast('Sinyal işleme worker hattında hata oluştu.', 'error');
+            };
+          }
+          return this.worker;
+        },
+
+        async startMicrophone() {
+          if (this.isRunning) return true;
+
+          // Tarayıcı / bağlam kontrolleri
+          if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+            addDiagnosticBanner(
+              'mic-https',
+              'rose',
+              'Mikrofon İçin HTTPS Gerekli',
+              'Tarayıcılar güvenli olmayan (HTTP/file) bağlantılarda mikrofon erişimine izin vermez. Uygulamayı HTTPS üzerinden açın.'
+            );
+            showToast('Mikrofon için HTTPS bağlantısı gereklidir.', 'error');
+            return false;
+          }
+
+          if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+            addDiagnosticBanner(
+              'mic-unsupported',
+              'rose',
+              'Mikrofon API Desteği Bulunamadı',
+              'Bu tarayıcıda getUserMedia mikrofon erişimi desteklenmiyor. Güncel bir Chrome / Android tarayıcı kullanın.'
+            );
+            showToast('Tarayıcı mikrofon erişimini desteklemiyor.', 'error');
+            return false;
+          }
+
+          const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtxClass) {
+            addDiagnosticBanner(
+              'audiocontext-unsupported',
+              'rose',
+              'Web Audio API Desteklenmiyor',
+              'Ses sinyal işleme için gerekli AudioContext bu cihazda bulunamadı.'
+            );
+            showToast('Web Audio API desteklenmiyor.', 'error');
+            return false;
+          }
+
+          // Ham ses kısıtlamaları: tüm tarayıcı ses filtreleri kapalı, tek kanal (mono)
+          const rawConstraints = {
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+              channelCount: 1
+            },
+            video: false
+          };
+
+          try {
+            this.mediaStream = await navigator.mediaDevices.getUserMedia(rawConstraints);
+            removeDiagnosticBanner('mic-denied');
+            removeDiagnosticBanner('mic-notfound');
+            removeDiagnosticBanner('mic-https');
+          } catch (err) {
+            const name = err && err.name ? err.name : '';
+            if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+              addDiagnosticBanner(
+                'mic-denied',
+                'rose',
+                'Mikrofon İzni Reddedildi',
+                'Ses tanıtma ve kayıt yapabilmemiz için tarayıcı ayarlarından mikrofon iznine onay vermelisiniz. Adres çubuğundaki kilit/izin simgesinden mikrofonu "İzin Ver" yapın.'
+              );
+              showToast('Mikrofon izni reddedildi. Tarayıcı izinlerini kontrol edin.', 'error');
+            } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+              addDiagnosticBanner(
+                'mic-notfound',
+                'rose',
+                'Cihazda Mikrofon Bulunamadı',
+                'Bu cihazda aktif bir mikrofon girişi algılanmadı. Dahili veya harici mikrofonunuzun bağlı ve etkin olduğundan emin olun.'
+              );
+              showToast('Cihazda mikrofon bulunamadı.', 'error');
+            } else {
+              addDiagnosticBanner(
+                'mic-generic',
+                'amber',
+                'Mikrofon Başlatılamadı',
+                `Mikrofon akışı açılırken bir hata oluştu (${name || 'Bilinmeyen Hata'}). Başka bir uygulama mikrofonu meşgul ediyor olabilir.`
+              );
+              showToast('Mikrofon başlatılamadı.', 'error');
+            }
+            return false;
+          }
+
+          try {
+            await this.ensureWorker();
+            this.audioCtx = new AudioCtxClass();
+            if (this.audioCtx.state === 'suspended') {
+              await this.audioCtx.resume();
+            }
+
+            this.sourceNode = this.audioCtx.createMediaStreamSource(this.mediaStream);
+
+            // Sıfır hoparlör çıkışı (sessiz mod): gain = 0 düğümüne bağlayarak akışı tamamen sustur
+            this.silentSink = this.audioCtx.createGain();
+            this.silentSink.gain.value = 0.0;
+
+            const sampleRate = this.audioCtx.sampleRate;
+
+            if (this.audioCtx.audioWorklet && typeof AudioWorkletProcessor !== 'undefined') {
+              const workletCode = `
+                class RawCaptureWorkletProcessor extends AudioWorkletProcessor {
+                  process(inputs) {
+                    const input = inputs && inputs[0];
+                    if (input && input.length > 0 && input[0] && input[0].length > 0) {
+                      const monoCopy = new Float32Array(input[0]);
+                      this.port.postMessage(monoCopy, [monoCopy.buffer]);
+                    }
+                    return true;
+                  }
+                }
+                registerProcessor('raw-capture-worklet', RawCaptureWorkletProcessor);
+              `;
+              const workletBlob = new Blob([workletCode], { type: 'application/javascript' });
+              const workletUrl = URL.createObjectURL(workletBlob);
+              try {
+                await this.audioCtx.audioWorklet.addModule(workletUrl);
+                this.workletNode = new AudioWorkletNode(this.audioCtx, 'raw-capture-worklet', {
+                  numberOfInputs: 1,
+                  numberOfOutputs: 1,
+                  outputChannelCount: [1]
+                });
+                this.workletNode.port.onmessage = (ev) => {
+                  if (!this.isRunning || !this.worker) return;
+                  const samples = ev.data;
+                  this.worker.postMessage(
+                    { type: 'audio-chunk', samples, sampleRate },
+                    [samples.buffer]
+                  );
+                };
+                this.sourceNode.connect(this.workletNode);
+                this.workletNode.connect(this.silentSink);
+                this.silentSink.connect(this.audioCtx.destination);
+              } finally {
+                URL.revokeObjectURL(workletUrl);
+              }
+            } else {
+              // Geriye dönük uyumluluk: ScriptProcessorNode (sessiz çıkış ile)
+              this.scriptProcessorFallback = this.audioCtx.createScriptProcessor(1024, 1, 1);
+              this.scriptProcessorFallback.onaudioprocess = (ev) => {
+                if (!this.isRunning || !this.worker) return;
+                const ch0 = ev.inputBuffer.getChannelData(0);
+                const copy = new Float32Array(ch0);
+                this.worker.postMessage(
+                  { type: 'audio-chunk', samples: copy, sampleRate },
+                  [copy.buffer]
+                );
+              };
+              this.sourceNode.connect(this.scriptProcessorFallback);
+              this.scriptProcessorFallback.connect(this.silentSink);
+              this.silentSink.connect(this.audioCtx.destination);
+            }
+
+            this.isRunning = true;
+            return true;
+          } catch (err) {
+            console.error('AudioContext / Worklet hatası:', err);
+            await this.stopMicrophone();
+            showToast('Ses işleme hattı başlatılamadı.', 'error');
+            return false;
+          }
+        },
+
+        async stopMicrophone() {
+          this.isRunning = false;
+
+          if (this.worker) {
+            this.worker.postMessage({ type: 'set-mode', mode: 'idle', resetAccumulators: false });
+          }
+
+          try {
+            if (this.workletNode) {
+              this.workletNode.port.onmessage = null;
+              this.workletNode.disconnect();
+              this.workletNode = null;
+            }
+          } catch {}
+
+          try {
+            if (this.scriptProcessorFallback) {
+              this.scriptProcessorFallback.onaudioprocess = null;
+              this.scriptProcessorFallback.disconnect();
+              this.scriptProcessorFallback = null;
+            }
+          } catch {}
+
+          try {
+            if (this.sourceNode) {
+              this.sourceNode.disconnect();
+              this.sourceNode = null;
+            }
+          } catch {}
+
+          try {
+            if (this.silentSink) {
+              this.silentSink.disconnect();
+              this.silentSink = null;
+            }
+          } catch {}
+
+          if (this.mediaStream) {
+            this.mediaStream.getTracks().forEach((t) => {
+              try { t.stop(); } catch {}
+            });
+            this.mediaStream = null;
+          }
+
+          if (this.audioCtx) {
+            try {
+              await this.audioCtx.close();
+            } catch {}
+            this.audioCtx = null;
+          }
+        }
+      };
+
+      /* =====================================================================
+         7. WAV KODLAYICI & KAYIT NESNESİ OLUŞTURMA
+      ===================================================================== */
+      function encodeWav16kMono(samplesFloat32, sampleRate = 16000) {
+        const numSamples = samplesFloat32.length;
+        const buffer = new ArrayBuffer(44 + numSamples * 2);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, s) {
+          for (let i = 0; i < s.length; i++) {
+            view.setUint8(offset + i, s.charCodeAt(i));
+          }
+        }
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, 1, true); // Mono
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples * 2, true);
+
+        let offset = 44;
+        for (let i = 0; i < numSamples; i++) {
+          const clamped = Math.max(-1, Math.min(1, samplesFloat32[i]));
+          const int16 = clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7fff);
+          view.setInt16(offset, int16, true);
+          offset += 2;
+        }
+
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      /* =====================================================================
+         8. UYGULAMA DURUMU (STATE) VE SEKME YÖNETİMİ
+      ===================================================================== */
+      const appState = {
+        activeTab: 'tanit', // 'tanit' | 'yakala' | 'dinle'
+        enrollSubView: 'home', // 'home' | 'auto' | 'manual'
+        speakers: [],
+        recordings: [],
+        selectedSpeakerId: '',
+        selectedLanguage: 'tr-TR',
+        filterSpeakerId: 'ALL',
+        isLiveCapturing: false,
+        sessionSavedCount: 0,
+        editingSpeakerId: null,
+        confirmDeleteSpeakerId: null,
+        confirmDeleteRecordingId: null,
+        activeAudioEl: null,
+        activePlayingId: null,
+        activeRecognizer: null,
+        transcribingRecId: null
+      };
+
+      function switchTab(tabName) {
+        if (!['tanit', 'yakala', 'dinle'].includes(tabName)) return;
+
+        // Başka sekmeye geçerken aktif dinleme veya transkripsiyonu temizle
+        stopActivePlayback();
+        stopActiveTranscription();
+
+        // Eğer canlı yakalama veya tanıma açıkken sekmeler arası geçiş yapılırsa güvenli durdur
+        if (tabName !== 'tanit' && appState.enrollSubView !== 'home') {
+          exitEnrollmentMode(false);
+        }
+        if (tabName !== 'yakala' && appState.isLiveCapturing) {
+          stopLiveCapture();
+        }
+
+        appState.activeTab = tabName;
+
+        document.querySelectorAll('.tab-panel').forEach((el) => {
+          el.classList.toggle('hidden', el.id !== `tab-${tabName}`);
+        });
+
+        // Üst adım butonları
+        document.querySelectorAll('.step-pill').forEach((btn) => {
+          const isActive = btn.dataset.tabBtn === tabName;
+          btn.className = isActive
+            ? 'step-pill flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-xs font-semibold transition-all bg-sky-500 text-slate-950 shadow-sm'
+            : 'step-pill flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-surface-800';
+        });
+
+        // Alt navigasyon butonları
+        document.querySelectorAll('.bottom-nav-btn').forEach((btn) => {
+          const isActive = btn.dataset.tabBtn === tabName;
+          btn.className = isActive
+            ? 'bottom-nav-btn flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-sky-400 bg-sky-500/10 transition'
+            : 'bottom-nav-btn flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-slate-400 hover:text-slate-200 transition';
+        });
+
+        if (tabName === 'tanit') {
+          renderSpeakersUI();
+        } else if (tabName === 'yakala') {
+          renderCaptureTabSelectors();
+        } else if (tabName === 'dinle') {
+          renderListenTab();
+        }
+      }
+
+      /* =====================================================================
+         9. SES TANITMA AKIŞI (OTOMATİK & MANUEL)
+      ===================================================================== */
+      async function startEnrollment(mode) {
+        if (appState.isLiveCapturing) {
+          await stopLiveCapture();
+        }
+
+        const micOk = await audioEngine.startMicrophone();
+        if (!micOk) return;
+
+        await wakeLockManager.acquire();
+
+        const nextName = generateNextSequentialName(appState.speakers);
+        document.getElementById('autoNextNamePreview').textContent = `Profil: ${nextName}`;
+        document.getElementById('manualNextNamePreview').textContent = `Profil: ${nextName}`;
+
+        appState.enrollSubView = mode;
+        document.getElementById('tanitHomeView').classList.add('hidden');
+        document.getElementById('autoEnrollView').classList.toggle('hidden', mode !== 'auto');
+        document.getElementById('manualEnrollView').classList.toggle('hidden', mode !== 'manual');
+
+        updateEnrollmentProgressUI(mode, {
+          progressPct: 0,
+          rms: 0,
+          isSpeech: false,
+          holding: false,
+          f0: 0,
+          cleanSec: 0,
+          targetSec: 4.0
+        });
+
+        audioEngine.worker.postMessage({
+          type: 'set-mode',
+          mode: mode === 'auto' ? 'auto-enroll' : 'manual-enroll',
+          targetSec: 4.0,
+          resetAccumulators: true
+        });
+      }
+
+      async function exitEnrollmentMode(keepMicRunning = false) {
+        appState.enrollSubView = 'home';
+        document.getElementById('autoEnrollView').classList.add('hidden');
+        document.getElementById('manualEnrollView').classList.add('hidden');
+        document.getElementById('tanitHomeView').classList.remove('hidden');
+
+        if (audioEngine.worker) {
+          audioEngine.worker.postMessage({ type: 'set-mode', mode: 'idle', resetAccumulators: true });
+        }
+
+        if (!keepMicRunning) {
+          await audioEngine.stopMicrophone();
+          await wakeLockManager.release();
+        }
+      }
+
+      function updateEnrollmentProgressUI(mode, data) {
+        const pct = Math.max(0, Math.min(100, Number(data.progressPct) || 0));
+        const levelPct = Math.min(100, Math.round((Number(data.rms) || 0) * 1400));
+        const f0Text = data.f0 && data.f0 > 0 ? `F0: ${Math.round(data.f0)} Hz` : 'F0: -- Hz';
+        const secText = `Temiz Veri: ${(data.cleanSec || 0).toFixed(1)} sn / ${(data.targetSec || 4.0).toFixed(1)} sn`;
+
+        if (mode === 'auto') {
+          document.getElementById('autoProgressPct').textContent = `${pct}%`;
+          document.getElementById('autoProgressBar').style.width = `${pct}%`;
+          document.getElementById('autoLevelBar').style.width = `${levelPct}%`;
+          document.getElementById('autoF0Readout').textContent = f0Text;
+          document.getElementById('autoSampleSecReadout').textContent = secText;
+
+          const vadBadge = document.getElementById('autoVadBadge');
+          const statusEl = document.getElementById('autoStatusText');
+          if (data.isSpeech) {
+            vadBadge.textContent = 'Temiz Konuşma Alınıyor';
+            vadBadge.className = 'rounded-md px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            statusEl.textContent = 'Hedef kişinin konuşma dilimi profile işleniyor...';
+          } else {
+            vadBadge.textContent = 'Sessizlik / Gürültü';
+            vadBadge.className = 'rounded-md px-2 py-0.5 text-[11px] font-semibold bg-slate-800 text-slate-400';
+            statusEl.textContent = 'Hedef kişinin net konuşması bekleniyor; arka plan gürültüsü eleniyor.';
+          }
+        } else if (mode === 'manual') {
+          document.getElementById('manualProgressPct').textContent = `${pct}%`;
+          document.getElementById('manualProgressBar').style.width = `${pct}%`;
+          document.getElementById('manualLevelBar').style.width = `${levelPct}%`;
+
+          const holdLabel = document.getElementById('manualHoldStateLabel');
+          const statusEl = document.getElementById('manualStatusText');
+          if (data.holding) {
+            holdLabel.textContent = data.isSpeech ? 'Basılı · Ses İşleniyor' : 'Basılı · Konuşma Bekleniyor';
+            holdLabel.className = data.isSpeech ? 'font-bold text-emerald-400' : 'font-semibold text-amber-300';
+            statusEl.innerHTML = 'Parmağınızı basılı tutun ve hedef kişi konuşsun. <strong>' + secText + '</strong>';
+          } else {
+            holdLabel.textContent = 'Serbest (Basılı Değil)';
+            holdLabel.className = 'font-semibold text-slate-400';
+            statusEl.innerHTML = 'Hedef kişi konuştuğunda <strong>YAKALA</strong> butonuna basılı tutun. <strong>' + secText + '</strong>';
+          }
+        }
+      }
+
+      async function handleEnrollmentComplete(mode, profile) {
+        const nextName = generateNextSequentialName(appState.speakers);
+        const speakerObj = {
+          id: 'sp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: nextName,
+          createdAt: Date.now(),
+          profile
+        };
+
+        try {
+          await dbPutSpeaker(speakerObj);
+          appState.speakers = await dbGetAllSpeakers();
+          appState.selectedSpeakerId = speakerObj.id;
+
+          await exitEnrollmentMode(false);
+          renderSpeakersUI();
+          renderCaptureTabSelectors();
+
+          showToast(`"${speakerObj.name}" ses profili kaydedildi! 2. Yakala sekmesine geçiliyor.`, 'success');
+          switchTab('yakala');
+        } catch (err) {
+          console.error('Profil kaydetme hatası:', err);
+          showToast('Ses profili veritabanına kaydedilemedi.', 'error');
+        }
+      }
+
+      /* =====================================================================
+         10. KAYITLI KİŞİ YÖNETİMİ (SATIR İÇİ ADLANDIRMA & İKİ ADIMLI SİLME)
+      ===================================================================== */
+      function renderSpeakersUI() {
+        const listEl = document.getElementById('speakersListContainer');
+        const countEl = document.getElementById('speakersCountBadge');
+        const speakers = appState.speakers;
+
+        countEl.textContent = `${speakers.length} kişi`;
+
+        if (!speakers.length) {
+          listEl.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-slate-800 bg-surface-950/60 p-5 text-center">
+              <p class="text-xs font-medium text-slate-300">Henüz kayıtlı ses profili yok.</p>
+              <p class="mt-1 text-[11px] text-slate-500">Yukarıdaki Otomatik veya Manuel Ses Tanıma butonlarıyla ilk profili oluşturun.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const recCountBySpeaker = new Map();
+        for (const r of appState.recordings) {
+          recCountBySpeaker.set(r.speakerId, (recCountBySpeaker.get(r.speakerId) || 0) + 1);
+        }
+
+        listEl.innerHTML = '';
+        for (const sp of speakers) {
+          const isEditing = appState.editingSpeakerId === sp.id;
+          const isConfirmDel = appState.confirmDeleteSpeakerId === sp.id;
+          const recCount = recCountBySpeaker.get(sp.id) || 0;
+          const f0Str = sp.profile && sp.profile.f0Mean > 0 ? `${Math.round(sp.profile.f0Mean)} Hz` : 'MFCC';
+          const durStr = sp.profile && sp.profile.durationSec ? `${sp.profile.durationSec.toFixed(1)}s` : '';
+
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border border-slate-800 bg-surface-950/90 p-3.5 transition';
+
+          if (isEditing) {
+            card.innerHTML = `
+              <div class="flex items-center gap-2">
+                <input
+                  type="text"
+                  maxlength="36"
+                  value="${escapeHtml(sp.name)}"
+                  data-rename-input="${escapeHtml(sp.id)}"
+                  class="flex-1 rounded-xl border border-sky-400/60 bg-surface-850 px-3 py-2 text-sm font-semibold text-white focus:outline-none"
+                  placeholder="Takma ad girin..."
+                />
+                <button type="button" data-save-rename="${escapeHtml(sp.id)}" class="rounded-xl bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400">
+                  Kaydet
+                </button>
+                <button type="button" data-cancel-rename="${escapeHtml(sp.id)}" class="rounded-xl bg-surface-800 px-2.5 py-2 text-xs font-semibold text-slate-300 hover:bg-surface-750">
+                  İptal
+                </button>
+              </div>
+            `;
+            const input = card.querySelector('[data-rename-input]');
+            setTimeout(() => {
+              input.focus();
+              input.select();
+            }, 10);
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') commitSpeakerRename(sp.id, input.value);
+              if (e.key === 'Escape') {
+                appState.editingSpeakerId = null;
+                renderSpeakersUI();
+              }
+            });
+            card.querySelector('[data-save-rename]').addEventListener('click', () => commitSpeakerRename(sp.id, input.value));
+            card.querySelector('[data-cancel-rename]').addEventListener('click', () => {
+              appState.editingSpeakerId = null;
+              renderSpeakersUI();
+            });
+          } else {
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                    <span class="text-sm font-bold text-white truncate">${escapeHtml(sp.name)}</span>
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400 font-mono">
+                    <span class="rounded bg-surface-850 px-1.5 py-0.5">${escapeHtml(f0Str)}</span>
+                    ${durStr ? `<span class="rounded bg-surface-850 px-1.5 py-0.5">${escapeHtml(durStr)}</span>` : ''}
+                    <span class="rounded bg-surface-850 px-1.5 py-0.5 text-sky-300">${recCount} kayıt</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-start-rename="${escapeHtml(sp.id)}"
+                    class="rounded-xl border border-slate-700 bg-surface-850 px-2.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-sky-300 transition"
+                  >
+                    Adlandır
+                  </button>
+
+                  ${
+                    isConfirmDel
+                      ? `<button type="button" data-confirm-del="${escapeHtml(sp.id)}" class="rounded-xl bg-rose-600 px-2.5 py-2 text-xs font-bold text-white hover:bg-rose-500 transition">
+                           Emin misin? Sil
+                         </button>
+                         <button type="button" data-cancel-del="${escapeHtml(sp.id)}" class="rounded-xl bg-surface-800 px-2 py-2 text-xs font-semibold text-slate-300">
+                           Vazgeç
+                         </button>`
+                      : `<button type="button" data-ask-del="${escapeHtml(sp.id)}" class="rounded-xl border border-rose-500/25 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition">
+                           Sil
+                         </button>`
+                  }
+                </div>
+              </div>
+            `;
+
+            card.querySelector('[data-start-rename]').addEventListener('click', () => {
+              appState.editingSpeakerId = sp.id;
+              appState.confirmDeleteSpeakerId = null;
+              renderSpeakersUI();
+            });
+
+            const askDelBtn = card.querySelector('[data-ask-del]');
+            if (askDelBtn) {
+              askDelBtn.addEventListener('click', () => {
+                appState.confirmDeleteSpeakerId = sp.id;
+                appState.editingSpeakerId = null;
+                renderSpeakersUI();
+              });
+            }
+
+            const confirmDelBtn = card.querySelector('[data-confirm-del]');
+            if (confirmDelBtn) {
+              confirmDelBtn.addEventListener('click', () => executeSpeakerDelete(sp.id));
+            }
+
+            const cancelDelBtn = card.querySelector('[data-cancel-del]');
+            if (cancelDelBtn) {
+              cancelDelBtn.addEventListener('click', () => {
+                appState.confirmDeleteSpeakerId = null;
+                renderSpeakersUI();
+              });
+            }
+          }
+
+          listEl.appendChild(card);
+        }
+      }
+
+      async function commitSpeakerRename(speakerId, rawName) {
+        const trimmed = String(rawName || '').trim();
+        if (!trimmed) {
+          showToast('İsim boş bırakılamaz.', 'warn');
+          return;
+        }
+        const target = appState.speakers.find((s) => s.id === speakerId);
+        if (!target) return;
+        target.name = trimmed;
+        await dbPutSpeaker(target);
+        appState.editingSpeakerId = null;
+        appState.speakers = await dbGetAllSpeakers();
+        renderSpeakersUI();
+        renderCaptureTabSelectors();
+        renderListenTab();
+        showToast(`Kişi adı "${trimmed}" olarak güncellendi.`, 'success');
+      }
+
+      async function executeSpeakerDelete(speakerId) {
+        try {
+          await dbDeleteSpeakerAndRecordings(speakerId);
+          appState.confirmDeleteSpeakerId = null;
+          appState.speakers = await dbGetAllSpeakers();
+          appState.recordings = await dbGetAllRecordings();
+          if (appState.selectedSpeakerId === speakerId) {
+            appState.selectedSpeakerId = appState.speakers[0] ? appState.speakers[0].id : '';
+          }
+          renderSpeakersUI();
+          renderCaptureTabSelectors();
+          renderListenTab();
+          showToast('Kişi profili ve ilişkili kayıtları silindi.', 'info');
+        } catch (err) {
+          console.error('Silme hatası:', err);
+          showToast('Kişi silinirken hata oluştu.', 'error');
+        }
+      }
+
+      /* =====================================================================
+         11. 2. YAKALA SEKME MANTIĞI (SEÇİCİ CANLI YAKALAMA)
+      ===================================================================== */
+      function renderCaptureTabSelectors() {
+        const selectEl = document.getElementById('targetSpeakerSelect');
+        const langEl = document.getElementById('targetLangSelect');
+        const savedBadge = document.getElementById('captureSavedCountBadge');
+
+        savedBadge.textContent = `${appState.recordings.length} kayıt`;
+        langEl.value = appState.selectedLanguage;
+
+        if (!appState.speakers.length) {
+          selectEl.innerHTML = '<option value="">Önce 1. Tanıt sekmesinden kişi ekleyin</option>';
+          appState.selectedSpeakerId = '';
+          return;
+        }
+
+        if (!appState.speakers.some((s) => s.id === appState.selectedSpeakerId)) {
+          appState.selectedSpeakerId = appState.speakers[0].id;
+        }
+
+        selectEl.innerHTML = appState.speakers
+          .map((sp) => `<option value="${escapeHtml(sp.id)}" ${sp.id === appState.selectedSpeakerId ? 'selected' : ''}>${escapeHtml(sp.name)}</option>`)
+          .join('');
+      }
+
+      async function startLiveCapture() {
+        if (!appState.speakers.length) {
+          showToast('Önce 1. Tanıt sekmesinde bir kişi profili oluşturun.', 'warn');
+          switchTab('tanit');
+          return;
+        }
+
+        const speakerId = document.getElementById('targetSpeakerSelect').value || appState.selectedSpeakerId;
+        const speaker = appState.speakers.find((s) => s.id === speakerId);
+        if (!speaker || !speaker.profile) {
+          showToast('Geçerli bir hedef kişi seçin.', 'warn');
+          return;
+        }
+
+        appState.selectedSpeakerId = speaker.id;
+        appState.selectedLanguage = document.getElementById('targetLangSelect').value;
+
+        const micOk = await audioEngine.startMicrophone();
+        if (!micOk) return;
+
+        await wakeLockManager.acquire();
+
+        appState.isLiveCapturing = true;
+        appState.sessionSavedCount = 0;
+        document.getElementById('sessionSegmentsCount').textContent = '0 parça';
+
+        updateCaptureButtonUI(true);
+        audioEngine.worker.postMessage({ type: 'set-profile', profile: speaker.profile });
+        audioEngine.worker.postMessage({ type: 'set-mode', mode: 'capture', resetAccumulators: true });
+        showToast(`"${speaker.name}" için seçici sessiz yakalama başlatıldı.`, 'success');
+      }
+
+      async function stopLiveCapture() {
+        appState.isLiveCapturing = false;
+        updateCaptureButtonUI(false);
+
+        if (audioEngine.worker) {
+          audioEngine.worker.postMessage({ type: 'set-mode', mode: 'idle', resetAccumulators: false });
+        }
+
+        await audioEngine.stopMicrophone();
+        await wakeLockManager.release();
+        resetCaptureTelemetryUI();
+      }
+
+      function updateCaptureButtonUI(capturing) {
+        const btn = document.getElementById('btnToggleCapture');
+        const txt = document.getElementById('captureBtnText');
+        const icon = document.getElementById('captureBtnIcon');
+        const speakerSelect = document.getElementById('targetSpeakerSelect');
+
+        speakerSelect.disabled = capturing;
+
+        if (capturing) {
+          btn.className = 'w-full rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 py-4 px-5 text-sm font-extrabold text-white shadow-lg shadow-rose-950/60 transition hover:from-rose-400 hover:to-red-500 active:scale-[0.99] flex items-center justify-center gap-2.5 active-capture-pulse';
+          txt.textContent = 'Yakalamayı Durdur';
+          icon.className = 'h-3 w-3 rounded-sm bg-white';
+        } else {
+          btn.className = 'w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 py-4 px-5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-950/60 transition hover:from-emerald-400 hover:to-teal-500 active:scale-[0.99] flex items-center justify-center gap-2.5';
+          txt.textContent = 'Yakalamayı Başlat';
+          icon.className = 'h-3 w-3 rounded-full bg-slate-950';
+        }
+      }
+
+      function resetCaptureTelemetryUI() {
+        document.getElementById('hysteresisStateBadge').className = 'mt-1 inline-flex items-center gap-2 rounded-xl bg-surface-800 border border-slate-700 px-3 py-1.5 text-sm font-extrabold text-slate-300';
+        document.getElementById('hysteresisDot').className = 'h-2.5 w-2.5 rounded-full bg-slate-500';
+        document.getElementById('hysteresisStateText').textContent = 'Bekleniyor';
+        document.getElementById('similarityScoreText').textContent = '0%';
+        document.getElementById('captureLevelBar').style.width = '0%';
+        document.getElementById('captureVadLabel').textContent = 'VAD: Pasif';
+        document.getElementById('captureF0Value').textContent = '-- Hz';
+      }
+
+      function updateCaptureTelemetryUI(data) {
+        if (!appState.isLiveCapturing) return;
+
+        const levelPct = Math.min(100, Math.round((Number(data.rms) || 0) * 1500));
+        const simPct = Math.max(0, Math.min(100, Math.round((Number(data.similarity) || 0) * 100)));
+
+        document.getElementById('captureLevelBar').style.width = `${levelPct}%`;
+        document.getElementById('similarityScoreText').textContent = `${simPct}%`;
+        document.getElementById('captureVadLabel').textContent = data.isSpeech ? 'VAD: Konuşma Algılandı' : 'VAD: Sessizlik/Gürültü';
+        document.getElementById('captureF0Value').textContent = data.f0 && data.f0 > 0 ? `${Math.round(data.f0)} Hz` : '-- Hz';
+
+        const badge = document.getElementById('hysteresisStateBadge');
+        const dot = document.getElementById('hysteresisDot');
+        const stateText = document.getElementById('hysteresisStateText');
+
+        if (data.capturingTarget) {
+          badge.className = 'mt-1 inline-flex items-center gap-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-3 py-1.5 text-sm font-extrabold text-emerald-300';
+          dot.className = 'h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping';
+          stateText.textContent = 'Yakalanıyor';
+        } else {
+          badge.className = 'mt-1 inline-flex items-center gap-2 rounded-xl bg-surface-800 border border-slate-700 px-3 py-1.5 text-sm font-extrabold text-slate-300';
+          dot.className = 'h-2.5 w-2.5 rounded-full bg-amber-400';
+          stateText.textContent = 'Bekleniyor';
+        }
+      }
+
+      async function handleSegmentCaptured(audio16k, durationSec) {
+        const speakerId = appState.selectedSpeakerId;
+        if (!speakerId) return;
+
+        const wavBlob = encodeWav16kMono(audio16k, 16000);
+        const recObj = {
+          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          speakerId,
+          createdAt: Date.now(),
+          durationSec: Number(durationSec) || 0,
+          language: appState.selectedLanguage || 'tr-TR',
+          audioBlob: wavBlob,
+          transcript: ''
+        };
+
+        try {
+          await dbPutRecording(recObj);
+          appState.recordings = await dbGetAllRecordings();
+          appState.sessionSavedCount++;
+
+          document.getElementById('sessionSegmentsCount').textContent = `${appState.sessionSavedCount} parça`;
+          document.getElementById('captureSavedCountBadge').textContent = `${appState.recordings.length} kayıt`;
+          showToast(`Yeni kesit kaydedildi (${formatDuration(recObj.durationSec)}).`, 'success');
+        } catch (err) {
+          console.error('Kayıt saklama hatası:', err);
+          showToast('Ses kesiti kaydedilirken hata oluştu.', 'error');
+        }
+      }
+
+      /* =====================================================================
+         12. WORKER MESAJ YÖNLENDİRİCİ
+      ===================================================================== */
+      function handleWorkerMessage(msg) {
+        if (!msg || !msg.type) return;
+
+        if (msg.type === 'enroll-progress') {
+          updateEnrollmentProgressUI(msg.mode, msg);
+        } else if (msg.type === 'enrollment-complete') {
+          handleEnrollmentComplete(msg.mode, msg.profile);
+        } else if (msg.type === 'capture-telemetry') {
+          updateCaptureTelemetryUI(msg);
+        } else if (msg.type === 'segment-captured') {
+          handleSegmentCaptured(msg.audio16k, msg.durationSec);
+        }
+      }
+
+      /* =====================================================================
+         13. 3. DİNLE SEKME MANTIĞI: DİNLETME, KİŞİ FİLTRELEME & YAZIYA DÖKME
+      ===================================================================== */
+      function stopActivePlayback() {
+        if (appState.activeAudioEl) {
+          try {
+            appState.activeAudioEl.pause();
+            appState.activeAudioEl.currentTime = 0;
+          } catch {}
+          if (appState.activeAudioEl._objectUrl) {
+            URL.revokeObjectURL(appState.activeAudioEl._objectUrl);
+          }
+          appState.activeAudioEl = null;
+        }
+        appState.activePlayingId = null;
+      }
+
+      function stopActiveTranscription() {
+        if (appState.activeRecognizer) {
+          try {
+            appState.activeRecognizer.abort();
+          } catch {}
+          appState.activeRecognizer = null;
+        }
+        appState.transcribingRecId = null;
+      }
+
+      function renderListenTab() {
+        const filterSelect = document.getElementById('filterSpeakerSelect');
+        const listEl = document.getElementById('recordingsListContainer');
+        const totalBadge = document.getElementById('listenTotalBadge');
+
+        // Kişi filtre dropdown'unu güncelle
+        const prevFilter = appState.filterSpeakerId;
+        filterSelect.innerHTML = '<option value="ALL">Tüm Kişiler</option>';
+        for (const sp of appState.speakers) {
+          const opt = document.createElement('option');
+          opt.value = sp.id;
+          opt.textContent = sp.name;
+          if (sp.id === prevFilter) opt.selected = true;
+          filterSelect.appendChild(opt);
+        }
+        if (prevFilter !== 'ALL' && !appState.speakers.some((s) => s.id === prevFilter)) {
+          appState.filterSpeakerId = 'ALL';
+          filterSelect.value = 'ALL';
+        }
+
+        const speakerMap = new Map(appState.speakers.map((s) => [s.id, s]));
+        const filtered = appState.filterSpeakerId === 'ALL'
+          ? appState.recordings
+          : appState.recordings.filter((r) => r.speakerId === appState.filterSpeakerId);
+
+        totalBadge.textContent = `${filtered.length} ses kaydı`;
+
+        if (!filtered.length) {
+          listEl.innerHTML = `
+            <div class="rounded-3xl border border-dashed border-slate-800 bg-surface-900/70 p-6 text-center">
+              <p class="text-sm font-semibold text-slate-300">Bu filtrede ses kaydı bulunmuyor.</p>
+              <p class="mt-1 text-xs text-slate-500">2. Yakala sekmesinden seçici kayıt başlattığınızda hedef kişinin konuşmaları burada listelenir.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = '';
+
+        for (const rec of filtered) {
+          const sp = speakerMap.get(rec.speakerId);
+          const speakerName = sp ? sp.name : 'Silinmiş Kişi';
+          const isPlaying = appState.activePlayingId === rec.id;
+          const isTranscribing = appState.transcribingRecId === rec.id;
+          const isConfirmDel = appState.confirmDeleteRecordingId === rec.id;
+
+          const card = document.createElement('article');
+          card.className = 'rounded-3xl border border-slate-800 bg-surface-900 p-4 shadow-md space-y-3';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="rounded-xl bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 text-xs font-bold text-sky-300 truncate">
+                  ${escapeHtml(speakerName)}
+                </span>
+                <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(formatDuration(rec.durationSec))}</span>
+                <span class="text-[11px] text-slate-500">${escapeHtml(formatDateTr(rec.createdAt))}</span>
+              </div>
+
+              ${
+                isConfirmDel
+                  ? `<div class="flex items-center gap-1">
+                       <button type="button" data-del-rec-confirm="${escapeHtml(rec.id)}" class="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white">Sil</button>
+                       <button type="button" data-del-rec-cancel="${escapeHtml(rec.id)}" class="rounded-lg bg-surface-800 px-2 py-1 text-[11px] font-semibold text-slate-300">İptal</button>
+                     </div>`
+                  : `<button type="button" data-del-rec-ask="${escapeHtml(rec.id)}" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20">Sil</button>`
+              }
+            </div>
+
+            <!-- Dinletme ve Yazıya Dökme Aksiyon Satırı -->
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-play-rec="${escapeHtml(rec.id)}"
+                class="flex-1 rounded-2xl ${isPlaying ? 'bg-amber-500 text-slate-950' : 'bg-sky-500 text-slate-950 hover:bg-sky-400'} py-2.5 px-3.5 text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.99]"
+              >
+                <span>${isPlaying ? '■ Durdur' : '▶ Dinle'}</span>
+              </button>
+
+              <button
+                type="button"
+                data-transcribe-rec="${escapeHtml(rec.id)}"
+                class="flex-1 rounded-2xl border ${isTranscribing ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-slate-700 bg-surface-800 text-slate-100 hover:border-emerald-400/50'} py-2.5 px-3.5 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.99]"
+              >
+                <span>${isTranscribing ? 'Dinleniyor... (Durdur)' : '✎ Yazıya Dök'}</span>
+              </button>
+            </div>
+
+            <!-- Transkripsiyon Metin Alanı -->
+            <div class="rounded-2xl border border-slate-800 bg-surface-950 p-3 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Metin (${escapeHtml(rec.language || appState.selectedLanguage)})</span>
+                <button type="button" data-copy-rec="${escapeHtml(rec.id)}" class="font-semibold text-sky-400 hover:text-sky-300">
+                  Kopyala
+                </button>
+              </div>
+              <textarea
+                data-transcript-area="${escapeHtml(rec.id)}"
+                rows="2"
+                placeholder="Yazıya dökülen metin burada görünür veya düzenlenebilir..."
+                class="w-full resize-none rounded-xl bg-transparent text-xs leading-relaxed text-slate-100 placeholder-slate-600 focus:outline-none"
+              >${escapeHtml(rec.transcript || '')}</textarea>
+            </div>
+          `;
+
+          // Dinle / Durdur
+          card.querySelector('[data-play-rec]').addEventListener('click', () => togglePlayRecording(rec));
+
+          // Yazıya Dök
+          card.querySelector('[data-transcribe-rec]').addEventListener('click', () => toggleTranscribeRecording(rec));
+
+          // Metin düzenleme kaydı
+          const ta = card.querySelector('[data-transcript-area]');
+          ta.addEventListener('change', async () => {
+            rec.transcript = ta.value;
+            await dbPutRecording(rec);
+            appState.recordings = await dbGetAllRecordings();
+          });
+
+          // Kopyala
+          card.querySelector('[data-copy-rec]').addEventListener('click', () => {
+            const textToCopy = ta.value.trim();
+            if (!textToCopy) {
+              showToast('Kopyalanacak metin bulunmuyor.', 'warn');
+              return;
+            }
+            copyTextFallback(textToCopy);
+          });
+
+          // İki adımlı silme
+          const askDel = card.querySelector('[data-del-rec-ask]');
+          if (askDel) {
+            askDel.addEventListener('click', () => {
+              appState.confirmDeleteRecordingId = rec.id;
+              renderListenTab();
+            });
+          }
+          const confDel = card.querySelector('[data-del-rec-confirm]');
+          if (confDel) {
+            confDel.addEventListener('click', async () => {
+              if (appState.activePlayingId === rec.id) stopActivePlayback();
+              if (appState.transcribingRecId === rec.id) stopActiveTranscription();
+              await dbDeleteRecording(rec.id);
+              appState.confirmDeleteRecordingId = null;
+              appState.recordings = await dbGetAllRecordings();
+              renderSpeakersUI();
+              renderCaptureTabSelectors();
+              renderListenTab();
+              showToast('Ses kaydı silindi.', 'info');
+            });
+          }
+          const cancDel = card.querySelector('[data-del-rec-cancel]');
+          if (cancDel) {
+            cancDel.addEventListener('click', () => {
+              appState.confirmDeleteRecordingId = null;
+              renderListenTab();
+            });
+          }
+
+          listEl.appendChild(card);
+        }
+      }
+
+      function togglePlayRecording(rec) {
+        if (appState.activePlayingId === rec.id) {
+          stopActivePlayback();
+          renderListenTab();
+          return;
+        }
+
+        stopActivePlayback();
+
+        if (!rec.audioBlob) {
+          showToast('Ses verisi bulunamadı.', 'error');
+          return;
+        }
+
+        const url = URL.createObjectURL(rec.audioBlob);
+        const audio = new Audio(url);
+        audio._objectUrl = url;
+        appState.activeAudioEl = audio;
+        appState.activePlayingId = rec.id;
+        renderListenTab();
+
+        audio.onended = () => {
+          stopActivePlayback();
+          renderListenTab();
+        };
+
+        audio.onerror = () => {
+          stopActivePlayback();
+          renderListenTab();
+          showToast('Ses kaydı oynatılamadı.', 'error');
+        };
+
+        audio.play().catch((err) => {
+          console.error('Oynatma hatası:', err);
+          stopActivePlayback();
+          renderListenTab();
+          showToast('Tarayıcı ses oynatmayı engelledi.', 'warn');
+        });
+      }
+
+      function toggleTranscribeRecording(rec) {
+        if (appState.transcribingRecId === rec.id) {
+          stopActiveTranscription();
+          renderListenTab();
+          return;
+        }
+
+        stopActiveTranscription();
+
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast('Bu tarayıcıda SpeechRecognition API desteklenmiyor. Metin alanına manuel yazabilirsiniz.', 'warn');
+          return;
+        }
+
+        if (!navigator.onLine) {
+          showToast('Çevrimdışı ortamdasınız; cihaz içi konuşma tanıma servisi yanıt veremeyebilir.', 'warn');
+        }
+
+        try {
+          const recognizer = new SpeechRec();
+          const chosenLang = document.getElementById('targetLangSelect').value || rec.language || 'tr-TR';
+          rec.language = chosenLang;
+          recognizer.lang = chosenLang;
+          recognizer.interimResults = true;
+          recognizer.maxAlternatives = 1;
+
+          appState.activeRecognizer = recognizer;
+          appState.transcribingRecId = rec.id;
+          renderListenTab();
+
+          // Kaydı oynatarak konuşma tanıma motorunun sese erişmesini destekle
+          if (rec.audioBlob && appState.activePlayingId !== rec.id) {
+            togglePlayRecording(rec);
+          }
+
+          let finalTranscript = rec.transcript || '';
+
+          recognizer.onresult = async (event) => {
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const transcriptPiece = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalTranscript = (finalTranscript ? finalTranscript + ' ' : '') + transcriptPiece.trim();
+              } else {
+                interim += transcriptPiece;
+              }
+            }
+            const combined = (finalTranscript + (interim ? ' ' + interim : '')).trim();
+            const ta = document.querySelector(`[data-transcript-area="${rec.id}"]`);
+            if (ta) ta.value = combined;
+
+            if (combined) {
+              rec.transcript = combined;
+              await dbPutRecording(rec);
+            }
+          };
+
+          recognizer.onerror = (ev) => {
+            console.warn('SpeechRecognition hatası:', ev.error);
+            stopActiveTranscription();
+            renderListenTab();
+            if (ev.error === 'not-allowed') {
+              showToast('Konuşma tanıma için mikrofon izni gerekli.', 'error');
+            } else if (ev.error === 'network') {
+              showToast('Ağ bağlantısı veya konuşma tanıma servisi erişilemiyor.', 'warn');
+            } else if (ev.error !== 'aborted') {
+              showToast('Ses metne çevrilemedi; metin kutusunu düzenleyebilirsiniz.', 'warn');
+            }
+          };
+
+          recognizer.onend = async () => {
+            appState.activeRecognizer = null;
+            appState.transcribingRecId = null;
+            appState.recordings = await dbGetAllRecordings();
+            renderListenTab();
+          };
+
+          recognizer.start();
+          showToast(`"${chosenLang}" dilinde dinleyerek yazıya dökme başlatıldı.`, 'info');
+        } catch (err) {
+          console.error('SpeechRecognition başlatma hatası:', err);
+          stopActiveTranscription();
+          renderListenTab();
+          showToast('Konuşma tanıma başlatılamadı.', 'error');
+        }
+      }
+
+      function copyTextFallback(text) {
+        try {
+          const helper = document.createElement('textarea');
+          helper.value = text;
+          helper.setAttribute('readonly', '');
+          helper.style.position = 'fixed';
+          helper.style.opacity = '0';
+          document.body.appendChild(helper);
+          helper.select();
+          document.execCommand('copy');
+          document.body.removeChild(helper);
+          showToast('Metin panoya kopyalandı.', 'success');
+        } catch {
+          showToast('Metin kopyalanamadı.', 'error');
+        }
+      }
+
+      /* =====================================================================
+         14. AĞ DURUMU & OLAY DİNLEYİCİLERİ (DOKUNMATİK & KLAVYE)
+      ===================================================================== */
+      function updateNetworkBadge() {
+        const dot = document.getElementById('netDot');
+        const text = document.getElementById('netText');
+        const online = navigator.onLine;
+        if (online) {
+          dot.className = 'h-1.5 w-1.5 rounded-full bg-emerald-400';
+          text.textContent = 'Çevrimiçi';
+          removeDiagnosticBanner('offline-mode');
+        } else {
+          dot.className = 'h-1.5 w-1.5 rounded-full bg-amber-400';
+          text.textContent = 'Çevrimdışı';
+          addDiagnosticBanner(
+            'offline-mode',
+            'amber',
+            'Çevrimdışı Mod Aktif',
+            'Kayıtlı kişi profilleriniz ve ses kayıtlarınız cihaz içi IndexedDB veritabanından görüntülenebilir. Çevrimiçi konuşma tanıma için internet bağlantısı gerekebilir.'
+          );
+        }
+      }
+
+      function bindEvents() {
+        // Sekme geçişleri
+        document.querySelectorAll('[data-tab-btn]').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tabBtn));
+        });
+
+        document.getElementById('btnGoToListenFromCapture').addEventListener('click', () => switchTab('dinle'));
+
+        // 1. Tanıt: Otomatik & Manuel başlatma
+        document.getElementById('btnStartAutoEnroll').addEventListener('click', () => startEnrollment('auto'));
+        document.getElementById('btnStartManualEnroll').addEventListener('click', () => startEnrollment('manual'));
+
+        // Otomatik iptal
+        document.getElementById('btnCancelAutoEnroll').addEventListener('click', () => exitEnrollmentMode(false));
+
+        // Manuel Yakala butonu: pointer + touch olayları (dokunmatik & fare uyumlu)
+        const holdBtn = document.getElementById('btnManualHoldCapture');
+
+        const setManualHold = (active) => {
+          if (appState.enrollSubView !== 'manual' || !audioEngine.worker) return;
+          audioEngine.worker.postMessage({ type: 'set-manual-hold', holding: active });
+        };
+
+        holdBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          try { holdBtn.setPointerCapture(e.pointerId); } catch {}
+          setManualHold(true);
+        });
+        holdBtn.addEventListener('pointerup', (e) => {
+          e.preventDefault();
+          setManualHold(false);
+        });
+        holdBtn.addEventListener('pointercancel', () => setManualHold(false));
+
+        holdBtn.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          setManualHold(true);
+        }, { passive: false });
+        holdBtn.addEventListener('touchend', (e) => {
+          e.preventDefault();
+          setManualHold(false);
+        }, { passive: false });
+        holdBtn.addEventListener('touchcancel', () => setManualHold(false), { passive: false });
+
+        // Manuel sıfırla & iptal
+        document.getElementById('btnResetManualEnroll').addEventListener('click', () => {
+          if (audioEngine.worker) {
+            audioEngine.worker.postMessage({ type: 'reset-enrollment' });
+            showToast('Manuel öğrenme ilerlemesi sıfırlandı.', 'info');
+          }
+        });
+        document.getElementById('btnCancelManualEnroll').addEventListener('click', () => exitEnrollmentMode(false));
+
+        // 2. Yakala: Seçiciler & Başlat/Durdur
+        document.getElementById('targetSpeakerSelect').addEventListener('change', (e) => {
+          appState.selectedSpeakerId = e.target.value;
+        });
+
+        document.getElementById('targetLangSelect').addEventListener('change', (e) => {
+          appState.selectedLanguage = e.target.value;
+        });
+
+        document.getElementById('btnToggleCapture').addEventListener('click', () => {
+          if (appState.isLiveCapturing) {
+            stopLiveCapture();
+          } else {
+            startLiveCapture();
+          }
+        });
+
+        // 3. Dinle: Kişiye göre filtreleme
+        document.getElementById('filterSpeakerSelect').addEventListener('change', (e) => {
+          appState.filterSpeakerId = e.target.value;
+          renderListenTab();
+        });
+
+        // Çevrimiçi / Çevrimdışı olayları
+        window.addEventListener('online', updateNetworkBadge);
+        window.addEventListener('offline', updateNetworkBadge);
+
+        // Sayfa kapanırken kaynakları temizle
+        window.addEventListener('pagehide', () => {
+          stopActivePlayback();
+          stopActiveTranscription();
+          audioEngine.stopMicrophone();
+          wakeLockManager.release();
+        });
+      }
+
+      /* =====================================================================
+         15. BAŞLATMA
+      ===================================================================== */
+      async function initApp() {
+        setupPwaManifestAndServiceWorker();
+        bindEvents();
+        updateNetworkBadge();
+        wakeLockManager.updateBadge(false, !wakeLockManager.isSupported());
+
+        if (!('AudioWorklet' in window)) {
+          addDiagnosticBanner(
+            'worklet-fallback',
+            'info',
+            'Ses İşleme Hattı Bilgisi',
+            'Cihazınızda AudioWorklet desteklenmiyorsa uygulama otomatik olarak güvenli yedek işleyiciyle çalışır.'
+          );
+        }
+
+        try {
+          appState.speakers = await dbGetAllSpeakers();
+          appState.recordings = await dbGetAllRecordings();
+          if (appState.speakers.length > 0) {
+            appState.selectedSpeakerId = appState.speakers[0].id;
+          }
+        } catch (err) {
+          console.error('Veritabanı başlatma hatası:', err);
+          addDiagnosticBanner(
+            'idb-error',
+            'rose',
+            'Yerel Veritabanı Erişim Hatası',
+            'Kişi profilleri ve kayıtlar için IndexedDB açılamadı. Gizli gezinme modundan çıkıp tekrar deneyin.'
+          );
+        }
+
+        renderSpeakersUI();
+        renderCaptureTabSelectors();
+        renderListenTab();
+        switchTab('tanit');
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
