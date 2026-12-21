@@ -13,65 +13,82 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
-          },
-          colors: {
-            surface: {
-              950: '#060911',
-              900: '#0b101d',
-              850: '#11182b',
-              800: '#172038'
+    try {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+            },
+            colors: {
+              obsidian: '#090d16',
+              carddark: '#111827',
+              carddeep: '#0d1320',
+              skyaccent: '#38bdf8'
             }
           }
         }
-      }
-    };
+      };
+    } catch (_) {}
   </script>
   <style>
-    /* Temel dikey mobil ve dokunmatik düzen kuralları */
-    html, body {
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #060911;
-      color: #f1f5f9;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-      -webkit-tap-highlight-color: transparent;
+    /* Dikey mobil tema ve kesin tiklanabilirlik kurallari */
+    *, *::before, *::after {
+      box-sizing: border-box;
     }
 
-    /* Manuel yakalama büyük dairesel buton */
-    .capture-hold-btn {
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      pointer-events: auto;
+      -webkit-tap-highlight-color: rgba(56, 189, 248, 0.2);
+    }
+
+    button, input, select, textarea, label, nav, section, header, main {
+      pointer-events: auto;
+    }
+
+    button {
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    /* Manuel ses tanima buyuk dairesel butonu */
+    .manual-capture-btn {
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      pointer-events: auto;
+      position: relative;
+      z-index: 10;
     }
 
-    .capture-hold-btn:active {
+    .manual-capture-btn:active {
       transform: scale(0.96);
     }
 
-    @keyframes pulseRing {
-      0% { transform: scale(1); opacity: 0.55; }
-      100% { transform: scale(1.24); opacity: 0; }
+    @keyframes sonarPulse {
+      0% { transform: scale(1); opacity: 0.65; }
+      100% { transform: scale(1.26); opacity: 0; }
     }
 
-    .pulse-ring-active::before {
+    .is-holding::after {
       content: '';
       position: absolute;
-      inset: -4px;
+      inset: -5px;
       border-radius: 9999px;
-      border: 3px solid rgba(52, 211, 153, 0.7);
-      animation: pulseRing 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      border: 3px solid #38bdf8;
+      animation: sonarPulse 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
       pointer-events: none;
     }
 
-    /* İnce özel kaydırma çubuğu */
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -80,21 +97,21 @@
       background: #090d16;
     }
     ::-webkit-scrollbar-thumb {
-      background: #24304c;
+      background: #1e293b;
       border-radius: 9999px;
     }
   </style>
 </head>
-<body class="bg-surface-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex flex-col">
   <!-- Dikey mobil odakli uygulama kabugu -->
-  <div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-surface-950 border-x border-slate-800/70 shadow-2xl">
+  <div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-[#090d16] border-x border-slate-800/70 relative z-10">
 
-    <!-- Ust Baslik ve Durum Rozetleri -->
-    <header class="sticky top-0 z-30 bg-surface-950/95 backdrop-blur-md border-b border-slate-800/80 px-4 pt-3.5 pb-3">
+    <!-- Ust Baslik, PWA Durumu ve Ekran Uyanik Tutma -->
+    <header class="sticky top-0 z-30 bg-[#090d16]/95 backdrop-blur-md border-b border-slate-800/80 px-4 pt-3 pb-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/20">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <div class="w-9 h-9 rounded-2xl bg-sky-400/15 border border-sky-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-[#38bdf8]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v3M8 22h8" />
             </svg>
@@ -102,667 +119,643 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base font-extrabold tracking-tight text-white truncate">Ses İzi</h1>
-              <span id="offlineBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-                Çevrimdışı Hazır
+              <span id="pwaStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-400/15 text-[#38bdf8] border border-sky-400/30 shrink-0">
+                PWA Hazır
               </span>
             </div>
-            <p class="text-[11px] text-slate-400 truncate">Kişiye Özel Ses Kayıt ve Yazıya Döküm</p>
+            <p class="text-[11px] text-slate-400 truncate">Uzak Ses Tanıma, Sessiz Kayıt ve Yazıya Döküm</p>
           </div>
         </div>
 
-        <!-- Ekran Uyanik Tutma (Wake Lock) Gostergesi -->
         <button
-          id="wakeLockBtn"
+          id="btnWakeLock"
           type="button"
-          title="Ekranı Uyanık Tutma Durumu"
-          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-surface-850 text-slate-300 border border-slate-700/80 hover:border-indigo-400/50 transition shrink-0"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-[#111827] text-slate-200 border border-slate-700/80 hover:border-[#38bdf8]/60 transition shrink-0"
         >
           <span id="wakeLockDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span id="wakeLockLabel">Ekran</span>
+          <span id="wakeLockText">Uyanık Tut</span>
         </button>
       </div>
 
       <!-- Hata / Bilgilendirme Banneri -->
-      <div id="alertBanner" class="hidden mt-2.5 rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed flex items-start justify-between gap-2">
-        <p id="alertBannerText" class="font-medium"></p>
-        <button id="alertBannerClose" type="button" class="text-current/70 hover:text-current font-bold px-1 shrink-0" aria-label="Kapat">✕</button>
+      <div id="statusBanner" class="hidden mt-2.5 rounded-2xl border px-3 py-2 text-xs leading-snug flex items-start justify-between gap-2 relative z-40">
+        <span id="statusBannerMsg" class="font-medium"></span>
+        <button id="btnCloseBanner" type="button" class="text-current/80 hover:text-current font-bold px-1.5 shrink-0" aria-label="Kapat">✕</button>
       </div>
     </header>
 
-    <!-- 3 Adimli Ana Sekme Cubugu (1. Tanit | 2. Yakala | 3. Dinle) -->
-    <nav aria-label="Ana adımlar" class="grid grid-cols-3 gap-1.5 p-2 bg-surface-900/90 border-b border-slate-800/80 shrink-0">
+    <!-- 3 Adimli Ana Sekme Cubugu: 1. Tanit | 2. Yakala | 3. Dinle -->
+    <nav aria-label="3 Adımlı Akış" class="grid grid-cols-3 gap-1.5 p-2 bg-[#0d1320] border-b border-slate-800/80 relative z-20 shrink-0">
       <button
-        id="tab-tanit"
+        id="navTabTanit"
         type="button"
-        data-step="tanit"
-        class="step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-indigo-600 text-white shadow-md shadow-indigo-600/25"
+        data-tab="tanit"
+        class="tab-btn py-2.5 px-2 rounded-2xl text-xs font-extrabold transition bg-[#38bdf8] text-slate-950 shadow-sm"
       >
-        <span class="text-[10px] uppercase tracking-wider opacity-80">Adım 1</span>
-        <span class="mt-0.5">1. Tanıt</span>
+        1. Tanıt
       </button>
-
       <button
-        id="tab-yakala"
+        id="navTabYakala"
         type="button"
-        data-step="yakala"
-        class="step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-surface-850 text-slate-300 border border-slate-800 hover:bg-surface-800"
+        data-tab="yakala"
+        class="tab-btn py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-[#111827] text-slate-300 border border-slate-800 hover:border-slate-700"
       >
-        <span class="text-[10px] uppercase tracking-wider opacity-75">Adım 2</span>
-        <span class="mt-0.5">2. Yakala</span>
+        2. Yakala
       </button>
-
       <button
-        id="tab-dinle"
+        id="navTabDinle"
         type="button"
-        data-step="dinle"
-        class="step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-surface-850 text-slate-300 border border-slate-800 hover:bg-surface-800"
+        data-tab="dinle"
+        class="tab-btn py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-[#111827] text-slate-300 border border-slate-800 hover:border-slate-700"
       >
-        <span class="text-[10px] uppercase tracking-wider opacity-75">Adım 3</span>
-        <span class="mt-0.5">3. Dinle</span>
+        3. Dinle
       </button>
     </nav>
 
     <!-- Ana Icerik Alani -->
-    <main class="flex-1 px-4 py-4 space-y-4">
+    <main class="flex-1 px-4 py-4 space-y-4 relative z-10">
 
-      <!-- ========================================================= -->
-      <!-- 1. ADIM: TANIT SEKMESI                                      -->
-      <!-- ========================================================= -->
-      <section id="panel-tanit" class="space-y-4">
+      <!-- =========================================================== -->
+      <!-- 1. ADIM: TANIT                                              -->
+      <!-- =========================================================== -->
+      <section id="sectionTanit" class="space-y-4">
 
-        <!-- Tanit Ana Secim Ekrani -->
-        <div id="tanitHomeView" class="space-y-4">
-          <div class="rounded-3xl bg-surface-900 border border-slate-800/90 p-4 space-y-3">
+        <!-- Tanit Baslangic Gorunumu -->
+        <div id="tanitStartView" class="space-y-4">
+          <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-3">
             <div>
-              <h2 class="text-sm font-bold text-white">Hedef Kişinin Sesini Tanıt</h2>
+              <h2 class="text-sm font-extrabold text-white">Hedef Kişinin Sesini Tanıt</h2>
               <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                Kayıt sırasında yalnızca seçili kişinin sesini yakalamak için önce ses karakteristiğini (MFCC ve temel frekans F0) oluşturun.
+                Kayıt sırasında uzaktan ve kısık gelen konuşmaları seçili kişiye göre ayırt etmek için MFCC (c1–c12) ve F0 profili oluşturun.
               </p>
             </div>
 
-            <!-- 1. Ana Buton: Otomatik Ses Tanima -->
+            <!-- Otomatik Ses Tanima Butonu -->
             <button
-              id="btnStartAutoEnroll"
+              id="btnAutoEnrollStart"
               type="button"
-              class="w-full text-left rounded-2xl p-4 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 active:scale-[0.99] text-white shadow-lg shadow-indigo-600/20 transition flex items-center justify-between gap-3"
+              class="w-full text-left rounded-2xl p-4 bg-[#38bdf8] hover:bg-sky-300 active:scale-[0.99] text-slate-950 transition flex items-center justify-between gap-3 font-extrabold shadow-md shadow-sky-500/15"
             >
               <div class="min-w-0">
                 <div class="text-sm font-extrabold">Otomatik Ses Tanıma</div>
-                <div class="text-xs text-indigo-100/90 mt-0.5">Ortamı dinler, konuşma dilimlerini otomatik toplar (~12 sn)</div>
+                <div class="text-xs text-slate-900/80 font-semibold mt-0.5">Ortamı dinler, konuşma dilimlerini otomatik öğrenir</div>
               </div>
-              <span class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0 font-bold text-base">⚡</span>
+              <span class="w-10 h-10 rounded-xl bg-slate-950/15 flex items-center justify-center shrink-0 text-base">⚡</span>
             </button>
 
-            <!-- 2. Ana Buton: Manuel Ses Tanima -->
+            <!-- Manuel Ses Tanima Butonu -->
             <button
-              id="btnStartManualEnroll"
+              id="btnManualEnrollStart"
               type="button"
-              class="w-full text-left rounded-2xl p-4 bg-surface-850 hover:bg-surface-800 active:scale-[0.99] text-white border border-slate-700/80 transition flex items-center justify-between gap-3"
+              class="w-full text-left rounded-2xl p-4 bg-[#0d1320] hover:bg-slate-800/90 active:scale-[0.99] text-white border border-slate-700/80 transition flex items-center justify-between gap-3"
             >
               <div class="min-w-0">
                 <div class="text-sm font-extrabold text-white">Manuel Ses Tanıma</div>
-                <div class="text-xs text-slate-400 mt-0.5">Hedef kişi konuşurken büyük butona basılı tutun (~6 sn)</div>
+                <div class="text-xs text-slate-400 mt-0.5">Hedef kişi konuşurken büyük dairesel butona basılı tutun</div>
               </div>
-              <span class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center justify-center shrink-0 font-bold text-base">👆</span>
+              <span class="w-10 h-10 rounded-xl bg-sky-400/15 text-[#38bdf8] border border-sky-400/30 flex items-center justify-center shrink-0 text-base">👆</span>
             </button>
           </div>
 
-          <!-- Kayitli Kisi Profilleri Yonetimi -->
-          <div class="rounded-3xl bg-surface-900 border border-slate-800/90 p-4 space-y-3">
+          <!-- Kayitli Kisiler Listesi -->
+          <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Kayıtlı Kişi Profilleri</h3>
-              <span id="speakerCountBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-surface-850 text-slate-300 border border-slate-700/70">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Kayıtlı Kişiler</h3>
+              <span id="speakersBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#0d1320] text-[#38bdf8] border border-slate-700/80">
                 0 Kişi
               </span>
             </div>
-
-            <div id="speakerListContainer" class="space-y-2.5">
-              <!-- JS ile doldurulacak -->
-            </div>
+            <div id="speakersList" class="space-y-2.5"></div>
           </div>
         </div>
 
-        <!-- Otomatik Ses Tanima Aktif Ekrani -->
-        <div id="autoEnrollView" class="hidden rounded-3xl bg-surface-900 border border-indigo-500/30 p-4 space-y-4">
+        <!-- Otomatik Tanima Aktif Paneli -->
+        <div id="autoEnrollPanel" class="hidden rounded-3xl bg-[#111827] border border-[#38bdf8]/40 p-4 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Otomatik Ses Tanıma</span>
-              <h3 id="autoNextNamePreview" class="text-base font-extrabold text-white mt-0.5">Profil: 1. kişi</h3>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#38bdf8]">Otomatik Tanıma</span>
+              <h3 id="autoProfileTitle" class="text-base font-extrabold text-white mt-0.5">1. kişi</h3>
             </div>
-            <span id="autoVadBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            <span id="autoStatePill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0d1320] text-slate-300 border border-slate-700">
               Dinleniyor
             </span>
           </div>
 
-          <!-- Ilerleme Yuzdesi ve Cubugu -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-400 font-medium">Öğrenme İlerlemesi</span>
-              <span id="autoProgressPct" class="font-extrabold text-indigo-300">0%</span>
+              <span class="text-slate-400 font-semibold">Öğrenme İlerlemesi</span>
+              <span id="autoProgressLabel" class="font-extrabold text-[#38bdf8]">0%</span>
             </div>
-            <div class="w-full h-3 rounded-full bg-surface-950 border border-slate-800 overflow-hidden">
-              <div id="autoProgressBar" class="h-full w-0 bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-150"></div>
+            <div class="w-full h-3 rounded-full bg-[#090d16] border border-slate-800 overflow-hidden">
+              <div id="autoProgressFill" class="h-full w-0 bg-[#38bdf8] transition-all duration-150"></div>
             </div>
           </div>
 
-          <!-- Anlik Ses Seviyesi Cubugu -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Anlık Ses Seviyesi</span>
-              <span id="autoF0Readout">F0: -- Hz</span>
+              <span id="autoPitchLabel" class="font-mono">F0: -- Hz</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-surface-950 overflow-hidden">
-              <div id="autoLevelBar" class="h-full w-0 bg-emerald-400 transition-all duration-75"></div>
+            <div class="w-full h-2 rounded-full bg-[#090d16] overflow-hidden">
+              <div id="autoLevelFill" class="h-full w-0 bg-emerald-400 transition-all duration-75"></div>
             </div>
           </div>
 
-          <p id="autoStatusText" class="text-xs text-slate-300 bg-surface-950/80 border border-slate-800/80 rounded-2xl p-3 leading-relaxed">
+          <p id="autoDetailMsg" class="text-xs text-slate-300 bg-[#0d1320] border border-slate-800 rounded-2xl p-3 leading-relaxed">
             Hedef kişinin konuşması bekleniyor...
           </p>
 
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span id="autoSampleSecReadout">Temiz Veri: 0.0 sn / 12.0 sn</span>
-            <span>Sessiz Mod Aktif</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <div class="grid grid-cols-2 gap-2.5">
             <button
               id="btnAutoReset"
               type="button"
-              class="py-3 px-3 rounded-2xl text-xs font-bold bg-surface-850 hover:bg-surface-800 text-amber-300 border border-slate-700/80 transition"
+              class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-[#0d1320] hover:bg-slate-800 text-amber-300 border border-slate-700/80 transition"
             >
               Sıfırla
             </button>
             <button
               id="btnAutoCancel"
               type="button"
-              class="py-3 px-3 rounded-2xl text-xs font-bold bg-surface-850 hover:bg-surface-800 text-slate-200 border border-slate-700/80 transition"
+              class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-[#0d1320] hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition"
             >
-              İptal ve Geri Dön
+              İptal / Geri Dön
             </button>
           </div>
         </div>
 
-        <!-- Manuel Ses Tanima Aktif Ekrani -->
-        <div id="manualEnrollView" class="hidden rounded-3xl bg-surface-900 border border-emerald-500/30 p-4 space-y-4">
+        <!-- Manuel Tanima Aktif Paneli -->
+        <div id="manualEnrollPanel" class="hidden rounded-3xl bg-[#111827] border border-[#38bdf8]/40 p-4 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Manuel Ses Tanıma</span>
-              <h3 id="manualNextNamePreview" class="text-base font-extrabold text-white mt-0.5">Profil: 1. kişi</h3>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#38bdf8]">Manuel Tanıma</span>
+              <h3 id="manualProfileTitle" class="text-base font-extrabold text-white mt-0.5">1. kişi</h3>
             </div>
-            <span id="manualHoldStateLabel" class="text-xs font-semibold text-slate-400">
-              Serbest (Basılı Değil)
+            <span id="manualHoldBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0d1320] text-slate-300 border border-slate-700">
+              Serbest
             </span>
           </div>
 
-          <!-- Ilerleme Yuzdesi ve Cubugu -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-400 font-medium">Öğrenme İlerlemesi</span>
-              <span id="manualProgressPct" class="font-extrabold text-emerald-300">0%</span>
+              <span class="text-slate-400 font-semibold">Öğrenme İlerlemesi</span>
+              <span id="manualProgressLabel" class="font-extrabold text-[#38bdf8]">0%</span>
             </div>
-            <div class="w-full h-3 rounded-full bg-surface-950 border border-slate-800 overflow-hidden">
-              <div id="manualProgressBar" class="h-full w-0 bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-150"></div>
+            <div class="w-full h-3 rounded-full bg-[#090d16] border border-slate-800 overflow-hidden">
+              <div id="manualProgressFill" class="h-full w-0 bg-[#38bdf8] transition-all duration-150"></div>
             </div>
           </div>
 
-          <!-- Anlik Ses Seviyesi Cubugu -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Anlık Ses Seviyesi</span>
-              <span id="manualSampleSecReadout">Temiz Veri: 0.0 sn / 6.0 sn</span>
+              <span id="manualSecLabel" class="font-mono">0.0 sn / 6.0 sn</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-surface-950 overflow-hidden">
-              <div id="manualLevelBar" class="h-full w-0 bg-cyan-400 transition-all duration-75"></div>
+            <div class="w-full h-2 rounded-full bg-[#090d16] overflow-hidden">
+              <div id="manualLevelFill" class="h-full w-0 bg-emerald-400 transition-all duration-75"></div>
             </div>
           </div>
 
-          <!-- Buyuk Dairesel Yakala Butonu -->
+          <!-- Buyuk Dairesel Basili Tut Yakala Butonu -->
           <div class="py-3 flex flex-col items-center justify-center">
             <button
-              id="manualHoldButton"
+              id="btnManualHoldYakala"
               type="button"
-              class="capture-hold-btn relative w-36 h-36 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-base shadow-xl shadow-emerald-600/25 border-4 border-emerald-300/30 flex flex-col items-center justify-center transition"
+              class="manual-capture-btn w-36 h-36 rounded-full bg-[#38bdf8] hover:bg-sky-300 text-slate-950 font-extrabold shadow-xl shadow-sky-500/20 border-4 border-sky-200/40 flex flex-col items-center justify-center transition"
             >
-              <span class="text-lg tracking-wide">YAKALA</span>
-              <span class="text-[11px] font-semibold text-emerald-100 mt-1">Basılı Tut</span>
+              <span class="text-lg tracking-wide font-black">Yakala</span>
+              <span class="text-[11px] font-bold text-slate-900 mt-1">Basılı Tut</span>
             </button>
           </div>
 
-          <p id="manualStatusText" class="text-xs text-slate-300 bg-surface-950/80 border border-slate-800/80 rounded-2xl p-3 text-center leading-relaxed">
-            Hedef kişi konuştuğunda <strong>YAKALA</strong> butonuna basılı tutun.
+          <p id="manualDetailMsg" class="text-xs text-slate-300 bg-[#0d1320] border border-slate-800 rounded-2xl p-3 text-center leading-relaxed">
+            Hedef kişi konuştuğunda <strong>Yakala</strong> butonuna basılı tutun.
           </p>
 
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <div class="grid grid-cols-2 gap-2.5">
             <button
               id="btnManualReset"
               type="button"
-              class="py-3 px-3 rounded-2xl text-xs font-bold bg-surface-850 hover:bg-surface-800 text-amber-300 border border-slate-700/80 transition"
+              class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-[#0d1320] hover:bg-slate-800 text-amber-300 border border-slate-700/80 transition"
             >
               Sıfırla
             </button>
             <button
               id="btnManualCancel"
               type="button"
-              class="py-3 px-3 rounded-2xl text-xs font-bold bg-surface-850 hover:bg-surface-800 text-slate-200 border border-slate-700/80 transition"
+              class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-[#0d1320] hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition"
             >
-              İptal ve Geri Dön
+              İptal / Geri Dön
             </button>
           </div>
         </div>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- 2. ADIM: YAKALA SEKMESI                                     -->
-      <!-- ========================================================= -->
-      <section id="panel-yakala" class="hidden space-y-4">
-        <div class="rounded-3xl bg-surface-900 border border-slate-800/90 p-4 space-y-4">
+      <!-- =========================================================== -->
+      <!-- 2. ADIM: YAKALA                                             -->
+      <!-- =========================================================== -->
+      <section id="sectionYakala" class="hidden space-y-4">
+        <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-4">
           <div>
-            <h2 class="text-sm font-bold text-white">Hedef Kişi İçin Sessiz Kayıt</h2>
+            <h2 class="text-sm font-extrabold text-white">Sessiz Uzak Ses Yakalama (~5m)</h2>
             <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-              Seçili kişinin uzaktan veya kısık gelen konuşmaları algılandığında arka planda sessizce kaydedilir. Hoparlör çıkışı tamamen kapalıdır.
+              Hoparlör çıkışı tamamen kapalıdır. Seçili kişinin uzaktan ve kısık konuşmaları sessizce kaydedilir.
             </p>
           </div>
 
           <!-- Hedef Kisi Secimi -->
           <div class="space-y-1.5">
-            <label for="captureTargetSelect" class="block text-xs font-semibold text-slate-300">
-              Hedef Kişi Profili
+            <label for="captureSpeakerSelect" class="block text-xs font-bold text-slate-300">
+              Hedef Kişi
             </label>
             <select
-              id="captureTargetSelect"
-              class="w-full rounded-2xl bg-surface-950 border border-slate-700/80 px-3.5 py-3 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500"
+              id="captureSpeakerSelect"
+              class="w-full rounded-2xl bg-[#0d1320] border border-slate-700/80 px-3.5 py-3 text-sm font-semibold text-white focus:outline-none focus:border-[#38bdf8]"
             >
-              <option value="">Önce 1. Tanıt sekmesinden kişi ekleyin</option>
+              <option value="">Önce 1. Tanıt sekmesinden kişi tanıtın</option>
             </select>
           </div>
 
-          <!-- Yazıya Dokum Dili Secimi -->
-          <div class="space-y-1.5">
-            <label for="captureLangSelect" class="block text-xs font-semibold text-slate-300">
-              Yazıya Döküm Dili
-            </label>
-            <select
-              id="captureLangSelect"
-              class="w-full rounded-2xl bg-surface-950 border border-slate-700/80 px-3.5 py-2.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500"
-            >
-              <option value="tr-TR">Türkçe (tr-TR)</option>
-              <option value="en-US">İngilizce (en-US)</option>
-              <option value="de-DE">Almanca (de-DE)</option>
-              <option value="fr-FR">Fransızca (fr-FR)</option>
-              <option value="ar-SA">Arapça (ar-SA)</option>
-              <option value="es-ES">İspanyolca (es-ES)</option>
-            </select>
-          </div>
-
-          <!-- 5 Metre Uzak Ses Kazanclari ve Gurultu Kalibrasyonu -->
-          <div class="rounded-2xl bg-surface-950/90 border border-slate-800/90 p-3 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <label for="farFieldGainRange" class="text-xs font-semibold text-slate-200">
-                Uzak Ses Kazancı (~5m Hassasiyet)
+          <!-- 5m Uzak Ses Kazanci (1.0x - 12.0x, varsayilan 8.0x) -->
+          <div class="rounded-2xl bg-[#0d1320] border border-slate-800/90 p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="farGainSlider" class="text-xs font-bold text-slate-200">
+                Uzak Ses Kazancı
               </label>
-              <span id="farFieldGainValue" class="text-xs font-mono font-bold text-cyan-300">8.0x</span>
+              <span id="farGainValue" class="text-xs font-mono font-extrabold text-[#38bdf8]">8.0x</span>
             </div>
             <input
-              id="farFieldGainRange"
+              id="farGainSlider"
               type="range"
               min="1"
               max="12"
               step="0.5"
               value="8"
-              class="w-full accent-cyan-400 cursor-pointer"
+              class="w-full accent-[#38bdf8] cursor-pointer"
             />
-            <div class="flex items-center justify-between text-[10px] text-slate-500">
-              <span>1.0x (Yakın)</span>
-              <span>8.0x (5m Varsayılan)</span>
-              <span>12.0x (Maks)</span>
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>1.0x</span>
+              <span>8.0x (~5m)</span>
+              <span>12.0x</span>
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/70">
+            <!-- 5m Tum Konusmayi Yakala -->
+            <label for="chkCaptureAll5m" class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/80 cursor-pointer">
               <div class="min-w-0">
-                <div class="text-xs font-semibold text-slate-200">Tüm Konuşmayı Yakala (Filtresiz)</div>
-                <div class="text-[10px] text-slate-400">5m yankıda MFCC bozulursa tüm konuşmaları kaydet</div>
+                <div class="text-xs font-bold text-slate-200">5m Tüm Konuşmayı Yakala</div>
+                <div class="text-[10px] text-slate-400">Uzak yankıda profil eşleşmese bile konuşma kesitlerini kaydet</div>
               </div>
               <input
-                id="unfilteredCaptureToggle"
+                id="chkCaptureAll5m"
                 type="checkbox"
-                class="w-4 h-4 rounded accent-indigo-500 cursor-pointer shrink-0"
+                class="w-4 h-4 rounded accent-[#38bdf8] cursor-pointer shrink-0"
               />
-            </div>
+            </label>
 
+            <!-- 1 Saniye Ortam Gurultusu Kalibrasyonu -->
             <button
               id="btnCalibrateNoise"
               type="button"
-              class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-surface-850 hover:bg-surface-800 text-cyan-300 border border-cyan-500/25 transition"
+              class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-[#111827] hover:bg-slate-800 text-[#38bdf8] border border-[#38bdf8]/30 transition"
             >
-              Ortam Gürültüsü Ölç (1 sn)
+              Ortam Gürültüsü Kalibre Et (1 sn)
             </button>
           </div>
 
-          <!-- Canli Eslestirme ve Durum Gostergesi -->
-          <div class="rounded-2xl bg-surface-950 border border-slate-800/90 p-3.5 space-y-2.5">
+          <!-- Canli Durum, RMS, dB, SNR ve Gurultu Tabani Gostergesi -->
+          <div class="rounded-2xl bg-[#0d1320] border border-slate-800/90 p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span id="captureMatchBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+              <span id="captureStatusPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#111827] text-slate-300 border border-slate-700">
                 Beklemede
               </span>
-              <span id="captureSimScore" class="text-xs font-mono text-slate-400">Benzerlik: 0%</span>
+              <span id="captureSimilarityLabel" class="text-xs font-mono font-bold text-[#38bdf8]">Benzerlik: 0%</span>
             </div>
 
-            <div class="w-full h-2.5 rounded-full bg-surface-900 overflow-hidden">
-              <div id="captureSimBar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-cyan-400 to-emerald-400 transition-all duration-150"></div>
+            <div class="w-full h-2.5 rounded-full bg-[#090d16] overflow-hidden">
+              <div id="captureSimBar" class="h-full w-0 bg-[#38bdf8] transition-all duration-150"></div>
             </div>
 
-            <!-- Canli Uzak Ses Seviyesi, dB, SNR ve Gurultu Tabani -->
             <div class="space-y-1 pt-0.5">
               <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                <span id="captureRmsReadout">RMS: 0.0000 (-- dB)</span>
-                <span id="captureSnrReadout">SNR: 1.00x · Gürültü: --</span>
+                <span id="captureRmsDbText">RMS: 0.0000 (-- dB)</span>
+                <span id="captureSnrNoiseText">SNR: 1.00x · Taban: --</span>
               </div>
-              <div class="w-full h-2 rounded-full bg-surface-900 overflow-hidden">
-                <div id="captureVoiceLevelBar" class="h-full w-0 bg-cyan-400 transition-all duration-75"></div>
+              <div class="w-full h-2 rounded-full bg-[#090d16] overflow-hidden">
+                <div id="captureSignalBar" class="h-full w-0 bg-emerald-400 transition-all duration-75"></div>
               </div>
             </div>
 
-            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
-              <span id="captureSavedCountLabel">Bu Oturumda Kaydedilen: 0 kesit</span>
-              <span id="captureRangeHintLabel">5m Uzak Mod · Sessiz</span>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span id="captureSessionCount">Kaydedilen Kesit: 0</span>
+              <span>Sessiz Mod · 16 kHz</span>
             </div>
           </div>
 
-          <!-- Baslat / Durdur Butonu -->
+          <!-- Yakalamayi Baslat / Durdur Butonu -->
           <button
             id="btnToggleCapture"
             type="button"
-            class="w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white shadow-lg shadow-emerald-600/20 transition"
+            class="w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-[#38bdf8] hover:bg-sky-300 active:scale-[0.99] text-slate-950 shadow-md shadow-sky-500/15 transition"
           >
-            Sessiz Yakalamayı Başlat
+            Yakalamayı Başlat
           </button>
         </div>
 
-        <!-- Canli Yazıya Dokum / Oturum Logu -->
-        <div class="rounded-3xl bg-surface-900 border border-slate-800/90 p-4 space-y-2.5">
+        <!-- Yakalanan Kesit Logu -->
+        <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Son Yakalanan Kesitler</h3>
-            <span id="liveTranscriptStatus" class="text-[11px] text-slate-400">Hazır</span>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Canlı Kesit Kayıtları</h3>
+            <span id="liveTransStatus" class="text-[11px] text-slate-400">Hazır</span>
           </div>
-          <div id="captureFeedList" class="space-y-2 max-h-56 overflow-y-auto pr-0.5">
-            <p class="text-xs text-slate-500 py-2">Henüz yakalanmış konuşma kesiti yok.</p>
+          <div id="liveCaptureLog" class="space-y-2 max-h-52 overflow-y-auto">
+            <p class="text-xs text-slate-500 py-1">Henüz yakalanan kesit yok.</p>
           </div>
         </div>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- 3. ADIM: DINLE SEKMESI                                      -->
-      <!-- ========================================================= -->
-      <section id="panel-dinle" class="hidden space-y-4">
-        <div class="rounded-3xl bg-surface-900 border border-slate-800/90 p-4 space-y-3">
+      <!-- =========================================================== -->
+      <!-- 3. ADIM: DINLE                                              -->
+      <!-- =========================================================== -->
+      <section id="sectionDinle" class="hidden space-y-4">
+        <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold text-white">Kişiye Göre Kayıtlı Sesler</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Seviye güçlendirilmiş kayıtları dinleyin veya metne çevirin.</p>
+              <h2 class="text-sm font-extrabold text-white">Kişiye Göre Kayıtlar ve Yazıya Döküm</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Güçlendirilmiş sesleri dinleyin, metne çevirin veya düzenleyin.</p>
             </div>
             <button
-              id="btnClearAllRecordings"
+              id="btnDeleteAllRecordings"
               type="button"
-              class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/25 hover:bg-rose-500/20 transition shrink-0"
+              class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition shrink-0"
             >
               Tümünü Sil
             </button>
           </div>
 
-          <!-- Kisi Filtresi -->
-          <div class="space-y-1">
-            <label for="listenSpeakerFilter" class="block text-[11px] font-semibold text-slate-400">
-              Kişi Filtresi
-            </label>
-            <select
-              id="listenSpeakerFilter"
-              class="w-full rounded-2xl bg-surface-950 border border-slate-700/80 px-3.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"
-            >
-              <option value="all">Tüm Kişiler</option>
-            </select>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+              <label for="listenFilterSelect" class="block text-[11px] font-bold text-slate-400">
+                Kişi Filtresi
+              </label>
+              <select
+                id="listenFilterSelect"
+                class="w-full rounded-2xl bg-[#0d1320] border border-slate-700/80 px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-[#38bdf8]"
+              >
+                <option value="all">Tüm Kişiler</option>
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <label for="transcriptLangSelect" class="block text-[11px] font-bold text-slate-400">
+                Yazıya Döküm Dili
+              </label>
+              <select
+                id="transcriptLangSelect"
+                class="w-full rounded-2xl bg-[#0d1320] border border-slate-700/80 px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-[#38bdf8]"
+              >
+                <option value="tr-TR">Türkçe (tr-TR)</option>
+                <option value="en-US">English (en-US)</option>
+                <option value="de-DE">Deutsch (de-DE)</option>
+                <option value="fr-FR">Français (fr-FR)</option>
+                <option value="ar-SA">العربية (ar-SA)</option>
+              </select>
+            </div>
           </div>
 
-          <!-- Aktif Ses Oynatici Karti -->
-          <div id="activePlayerCard" class="hidden rounded-2xl bg-surface-950 border border-indigo-500/30 p-3 space-y-2">
+          <!-- Aktif Ses Oynatici -->
+          <div id="playerBox" class="hidden rounded-2xl bg-[#0d1320] border border-[#38bdf8]/35 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span id="playerTitle" class="text-xs font-bold text-indigo-300 truncate">Oynatılıyor</span>
-              <button id="btnStopAudio" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+              <span id="playerNowTitle" class="text-xs font-extrabold text-[#38bdf8] truncate">Oynatılıyor</span>
+              <button
+                id="btnStopPlayback"
+                type="button"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#111827] text-slate-200 border border-slate-700 hover:bg-slate-800"
+              >
                 Durdur
               </button>
             </div>
-            <audio id="recordingAudioPlayer" controls class="w-full h-9"></audio>
+            <div class="w-full h-1.5 rounded-full bg-[#090d16] overflow-hidden">
+              <div id="playbackProgressFill" class="h-full w-0 bg-[#38bdf8] transition-all duration-100"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <span id="playbackTimeText">0.0 sn / 0.0 sn</span>
+              <span id="playbackStateText">Hazır</span>
+            </div>
           </div>
         </div>
 
-        <!-- Kisilere Gore Gruplanmis Kayit Listesi -->
-        <div id="recordingsGroupedContainer" class="space-y-3">
-          <!-- JS ile doldurulacak -->
-        </div>
+        <!-- Kisilere Gore Gruplanmis Kayitlar -->
+        <div id="groupedRecordingsList" class="space-y-3"></div>
       </section>
 
     </main>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- ANA UYGULAMA, DSP WORKER, AUDIOWORKLET, INDEXEDDB VE PWA YONETIMI      -->
-  <!-- ===================================================================== -->
   <script>
     (function () {
       'use strict';
 
-      // -----------------------------------------------------------------------
-      // 1. DINAMIK MANIFEST VE SERVICE WORKER KURULUMU
-      // -----------------------------------------------------------------------
-      function createSvgIconDataUrl(size) {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 128 128">
-          <rect width="128" height="128" rx="28" fill="#090d16"/>
-          <circle cx="64" cy="64" r="42" fill="#4f46e5" fill-opacity="0.22"/>
-          <rect x="48" y="30" width="32" height="52" rx="16" fill="#6366f1"/>
-          <path d="M36 62a28 28 0 0056 0" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
-          <line x1="64" y1="90" x2="64" y2="104" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>
-        </svg>`;
-        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-      }
-
-      function setupManifest() {
+      // =====================================================================
+      // 1. DINAMIK MANIFEST VE SERVICE WORKER (SANDBOX / PREVIEW GUVENLI)
+      // =====================================================================
+      function initPwaAssets() {
         try {
-          const manifest = {
-            name: 'Ses İzi — Konuşmacı Tanıma ve Seçici Ses Kayıt',
+          const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+            <rect width="192" height="192" rx="42" fill="#090d16"/>
+            <circle cx="96" cy="96" r="62" fill="#38bdf8" fill-opacity="0.16"/>
+            <rect x="74" y="46" width="44" height="74" rx="22" fill="#38bdf8"/>
+            <path d="M56 94a40 40 0 0080 0" fill="none" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
+            <line x1="96" y1="134" x2="96" y2="154" stroke="#f8fafc" stroke-width="10" stroke-linecap="round"/>
+          </svg>`;
+          const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+          const manifestObj = {
+            name: 'Ses İzi',
             short_name: 'Ses İzi',
             start_url: './',
             scope: './',
             display: 'standalone',
             orientation: 'portrait',
-            background_color: '#060911',
-            theme_color: '#060911',
-            description: 'Hedef kişinin sesini öğrenen, sessizce kaydeden ve yazıya döken PWA.',
+            background_color: '#090d16',
+            theme_color: '#090d16',
             icons: [
-              { src: createSvgIconDataUrl(192), sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-              { src: createSvgIconDataUrl(512), sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+              { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+              { src: iconDataUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
             ]
           };
-          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('link');
-          link.rel = 'manifest';
-          link.href = url;
-          document.head.appendChild(link);
-        } catch (err) {
-          console.warn('Manifest oluşturulamadı:', err);
-        }
-      }
 
-      function setupServiceWorker() {
-        const badge = document.getElementById('offlineBadge');
-        if (!('serviceWorker' in navigator)) {
-          if (badge) badge.textContent = 'Yerel Mod';
-          return;
-        }
-        if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-          if (badge) badge.textContent = 'HTTPS Önerilir';
-          return;
-        }
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const linkEl = document.createElement('link');
+          linkEl.rel = 'manifest';
+          linkEl.href = manifestUrl;
+          document.head.appendChild(linkEl);
+        } catch (_) {}
+
+        const badgeEl = document.getElementById('pwaStatusBadge');
         try {
-          const swCode = `
-            const CACHE_NAME = 'ses-izi-shell-v1';
-            self.addEventListener('install', (event) => {
-              event.waitUntil(
-                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])).catch(() => {})
-              );
-              self.skipWaiting();
+          if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+            const swScript = `
+              const CACHE_NAME = 'ses-izi-v1';
+              self.addEventListener('install', (event) => {
+                event.waitUntil(
+                  caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])).catch(() => {})
+                );
+                self.skipWaiting();
+              });
+              self.addEventListener('activate', (event) => {
+                event.waitUntil(
+                  caches.keys().then((keys) => Promise.all(
+                    keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                  ))
+                );
+                self.clients.claim();
+              });
+              self.addEventListener('fetch', (event) => {
+                if (event.request.method !== 'GET') return;
+                event.respondWith(
+                  caches.match(event.request).then((cached) => cached || fetch(event.request).catch(() => cached || new Response('', { status: 503 })))
+                );
+              });
+            `;
+            const swBlob = new Blob([swScript], { type: 'application/javascript' });
+            const swBlobUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register('./sw.js').catch(() => {
+              return navigator.serviceWorker.register(swBlobUrl, { scope: './' });
+            }).then(() => {
+              if (badgeEl) badgeEl.textContent = 'Çevrimdışı PWA';
+            }).catch(() => {
+              if (badgeEl) badgeEl.textContent = 'PWA Hazır';
             });
-            self.addEventListener('activate', (event) => {
-              event.waitUntil(
-                caches.keys().then((keys) => Promise.all(
-                  keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-                ))
-              );
-              self.clients.claim();
-            });
-            self.addEventListener('fetch', (event) => {
-              if (event.request.method !== 'GET') return;
-              event.respondWith(
-                caches.match(event.request).then((cached) => {
-                  if (cached) return cached;
-                  return fetch(event.request).then((res) => {
-                    if (res && res.status === 200 && res.type === 'basic') {
-                      const copy = res.clone();
-                      caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
-                    }
-                    return res;
-                  }).catch(() => cached || new Response('', { status: 503 }));
-                })
-              );
-            });
-          `;
-          const blob = new Blob([swCode], { type: 'application/javascript' });
-          const swUrl = URL.createObjectURL(blob);
-          navigator.serviceWorker.register(swUrl, { scope: './' }).then(() => {
-            if (badge) badge.textContent = 'Çevrimdışı Hazır';
-          }).catch(() => {
-            if (badge) badge.textContent = 'Yerel Önbellek';
-          });
-        } catch (err) {
-          console.warn('Service Worker kaydı atlandı:', err);
+          } else if (badgeEl) {
+            badgeEl.textContent = 'Yerel Mod';
+          }
+        } catch (_) {
+          if (badgeEl) badgeEl.textContent = 'PWA Hazır';
         }
       }
 
-      // -----------------------------------------------------------------------
+      // =====================================================================
       // 2. UYARI BANNERI VE SCREEN WAKE LOCK YONETIMI
-      // -----------------------------------------------------------------------
-      function showAlert(message, type = 'error') {
-        const banner = document.getElementById('alertBanner');
-        const textEl = document.getElementById('alertBannerText');
-        if (!banner || !textEl) return;
+      // =====================================================================
+      function notifyUser(msg, kind = 'info') {
+        const banner = document.getElementById('statusBanner');
+        const msgEl = document.getElementById('statusBannerMsg');
+        if (!banner || !msgEl) return;
 
-        banner.classList.remove('hidden', 'bg-rose-950/80', 'border-rose-500/40', 'text-rose-200', 'bg-amber-950/80', 'border-amber-500/40', 'text-amber-200', 'bg-emerald-950/80', 'border-emerald-500/40', 'text-emerald-200');
-        if (type === 'warning') {
-          banner.classList.add('bg-amber-950/80', 'border-amber-500/40', 'text-amber-200');
-        } else if (type === 'info') {
-          banner.classList.add('bg-emerald-950/80', 'border-emerald-500/40', 'text-emerald-200');
+        banner.classList.remove(
+          'hidden',
+          'bg-rose-950/90', 'border-rose-500/40', 'text-rose-200',
+          'bg-amber-950/90', 'border-amber-500/40', 'text-amber-200',
+          'bg-sky-950/90', 'border-sky-400/40', 'text-sky-200'
+        );
+
+        if (kind === 'error') {
+          banner.classList.add('bg-rose-950/90', 'border-rose-500/40', 'text-rose-200');
+        } else if (kind === 'warning') {
+          banner.classList.add('bg-amber-950/90', 'border-amber-500/40', 'text-amber-200');
         } else {
-          banner.classList.add('bg-rose-950/80', 'border-rose-500/40', 'text-rose-200');
+          banner.classList.add('bg-sky-950/90', 'border-sky-400/40', 'text-sky-200');
         }
-        textEl.textContent = message;
+        msgEl.textContent = String(msg || '');
       }
 
-      function hideAlert() {
-        const banner = document.getElementById('alertBanner');
+      function clearNotification() {
+        const banner = document.getElementById('statusBanner');
         if (banner) banner.classList.add('hidden');
       }
 
-      const wakeLockManager = {
+      const wakeLockCtrl = {
         sentinel: null,
-        desiredActive: false,
-        updateUI(active) {
+        activeWanted: false,
+        render(isOn) {
           const dot = document.getElementById('wakeLockDot');
-          const label = document.getElementById('wakeLockLabel');
+          const txt = document.getElementById('wakeLockText');
           if (dot) {
-            dot.className = active
-              ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400'
-              : 'w-2 h-2 rounded-full bg-slate-500';
+            dot.className = isOn ? 'w-2 h-2 rounded-full bg-[#38bdf8]' : 'w-2 h-2 rounded-full bg-slate-500';
           }
-          if (label) {
-            label.textContent = active ? 'Açık' : 'Ekran';
+          if (txt) {
+            txt.textContent = isOn ? 'Açık' : 'Uyanık Tut';
           }
         },
-        async acquire() {
-          this.desiredActive = true;
-          if (!('wakeLock' in navigator) || typeof navigator.wakeLock.request !== 'function') {
-            this.updateUI(false);
-            return;
-          }
+        async enable() {
+          this.activeWanted = true;
           try {
-            if (this.sentinel && !this.sentinel.released) {
-              this.updateUI(true);
-              return;
+            if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+              if (this.sentinel && !this.sentinel.released) {
+                this.render(true);
+                return;
+              }
+              this.sentinel = await navigator.wakeLock.request('screen');
+              this.render(true);
+              this.sentinel.addEventListener('release', () => this.render(false));
             }
-            this.sentinel = await navigator.wakeLock.request('screen');
-            this.updateUI(true);
-            this.sentinel.addEventListener('release', () => {
-              this.updateUI(false);
-            });
-          } catch (err) {
-            this.updateUI(false);
+          } catch (_) {
+            this.render(false);
           }
         },
-        async release() {
-          this.desiredActive = false;
+        async disable() {
+          this.activeWanted = false;
           try {
             if (this.sentinel && !this.sentinel.released) {
               await this.sentinel.release();
             }
           } catch (_) {}
           this.sentinel = null;
-          this.updateUI(false);
+          this.render(false);
         }
       };
 
-      // -----------------------------------------------------------------------
-      // 3. INDEXEDDB VERITABANI KATMANI
-      // -----------------------------------------------------------------------
-      const dbManager = {
-        dbName: 'SesIziDB',
+      // =====================================================================
+      // 3. INDEXEDDB VERITABANI (SesIziDB_v1)
+      // =====================================================================
+      const storageDb = {
+        name: 'SesIziDB_v1',
         version: 1,
         db: null,
 
         open() {
           return new Promise((resolve, reject) => {
             if (this.db) return resolve(this.db);
-            const req = indexedDB.open(this.dbName, this.version);
-            req.onupgradeneeded = (event) => {
-              const db = event.target.result;
-              if (!db.objectStoreNames.contains('speakers')) {
-                db.createObjectStore('speakers', { keyPath: 'id' });
-              }
-              if (!db.objectStoreNames.contains('recordings')) {
-                const recStore = db.createObjectStore('recordings', { keyPath: 'id' });
-                recStore.createIndex('speakerId', 'speakerId', { unique: false });
-              }
-            };
-            req.onsuccess = (event) => {
-              this.db = event.target.result;
-              resolve(this.db);
-            };
-            req.onerror = () => reject(req.error || new Error('IndexedDB açılamadı'));
+            if (!('indexedDB' in window) || !window.indexedDB) {
+              return reject(new Error('IndexedDB desteklenmiyor'));
+            }
+            try {
+              const req = window.indexedDB.open(this.name, this.version);
+              req.onupgradeneeded = (ev) => {
+                const db = ev.target.result;
+                if (!db.objectStoreNames.contains('speakers')) {
+                  db.createObjectStore('speakers', { keyPath: 'id' });
+                }
+                if (!db.objectStoreNames.contains('recordings')) {
+                  const store = db.createObjectStore('recordings', { keyPath: 'id' });
+                  store.createIndex('speakerId', 'speakerId', { unique: false });
+                }
+              };
+              req.onsuccess = (ev) => {
+                this.db = ev.target.result;
+                resolve(this.db);
+              };
+              req.onerror = () => reject(req.error || new Error('IndexedDB açılamadı'));
+            } catch (err) {
+              reject(err);
+            }
           });
         },
 
-        async getAllSpeakers() {
+        async listSpeakers() {
           const db = await this.open();
           return new Promise((resolve, reject) => {
             const tx = db.transaction('speakers', 'readonly');
             const req = tx.objectStore('speakers').getAll();
             req.onsuccess = () => {
-              const items = (req.result || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-              resolve(items);
+              const list = (req.result || []).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+              resolve(list);
             };
             req.onerror = () => reject(req.error);
           });
         },
 
-        async putSpeaker(speaker) {
+        async saveSpeaker(speaker) {
           const db = await this.open();
           return new Promise((resolve, reject) => {
             const tx = db.transaction('speakers', 'readwrite');
@@ -772,16 +765,15 @@
           });
         },
 
-        async deleteSpeakerAndRecordings(speakerId) {
+        async removeSpeakerAndClips(speakerId) {
           const db = await this.open();
           return new Promise((resolve, reject) => {
             const tx = db.transaction(['speakers', 'recordings'], 'readwrite');
             tx.objectStore('speakers').delete(speakerId);
-            const recStore = tx.objectStore('recordings');
-            const idx = recStore.index('speakerId');
-            const cursorReq = idx.openCursor(IDBKeyRange.only(speakerId));
-            cursorReq.onsuccess = (e) => {
-              const cursor = e.target.result;
+            const idx = tx.objectStore('recordings').index('speakerId');
+            const curReq = idx.openCursor(IDBKeyRange.only(speakerId));
+            curReq.onsuccess = (ev) => {
+              const cursor = ev.target.result;
               if (cursor) {
                 cursor.delete();
                 cursor.continue();
@@ -792,20 +784,20 @@
           });
         },
 
-        async getAllRecordings() {
+        async listRecordings() {
           const db = await this.open();
           return new Promise((resolve, reject) => {
             const tx = db.transaction('recordings', 'readonly');
             const req = tx.objectStore('recordings').getAll();
             req.onsuccess = () => {
-              const items = (req.result || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-              resolve(items);
+              const list = (req.result || []).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+              resolve(list);
             };
             req.onerror = () => reject(req.error);
           });
         },
 
-        async putRecording(rec) {
+        async saveRecording(rec) {
           const db = await this.open();
           return new Promise((resolve, reject) => {
             const tx = db.transaction('recordings', 'readwrite');
@@ -815,7 +807,7 @@
           });
         },
 
-        async deleteRecording(id) {
+        async removeRecording(id) {
           const db = await this.open();
           return new Promise((resolve, reject) => {
             const tx = db.transaction('recordings', 'readwrite');
@@ -825,7 +817,7 @@
           });
         },
 
-        async clearAllRecordings() {
+        async clearRecordings() {
           const db = await this.open();
           return new Promise((resolve, reject) => {
             const tx = db.transaction('recordings', 'readwrite');
@@ -836,855 +828,785 @@
         }
       };
 
-      // -----------------------------------------------------------------------
-      // 4. WAV KODLAMA VE YUMUSAK SEVIYE GUCLENDIRME (SOFT LIMITER)
-      // -----------------------------------------------------------------------
-      function applySoftLimiterAndNormalize16k(samplesFloat32) {
-        if (!samplesFloat32 || samplesFloat32.length === 0) return new Float32Array(0);
-        const out = new Float32Array(samplesFloat32.length);
+      // =====================================================================
+      // 4. SOFT LIMITER / NORMALIZASYON VE WAV DONUSUMU
+      // =====================================================================
+      function boostAndLimitSamples(rawSamples) {
+        if (!rawSamples || rawSamples.length === 0) return new Float32Array(0);
+        const len = rawSamples.length;
+        const buf = new Float32Array(len);
 
-        // 5 metre uzak ve kısık konuşmalar için güçlendirilmiş ön-kazanç + yumuşak tanh limiter
-        const preGain = 6.5;
-        for (let i = 0; i < samplesFloat32.length; i++) {
-          out[i] = Math.tanh(samplesFloat32[i] * preGain);
+        // 5 metre uzak sesler icin yumusak tanh limiter ve dinamik kazanc
+        for (let i = 0; i < len; i++) {
+          buf[i] = Math.tanh(rawSamples[i] * 7.5);
         }
 
-        // Pencere tabanlı yumuşak AGC (RMS/tepe dengeleme) + -0.8 dB (~0.91) tepe normalizasyonu
         let sumSq = 0;
         let peak = 0;
-        for (let i = 0; i < out.length; i++) {
-          const v = out[i];
+        for (let i = 0; i < len; i++) {
+          const v = buf[i];
           sumSq += v * v;
-          const absVal = Math.abs(v);
-          if (absVal > peak) peak = absVal;
+          const absV = Math.abs(v);
+          if (absV > peak) peak = absV;
         }
-        const rms = Math.sqrt(sumSq / Math.max(1, out.length));
-
-        const targetRms = 0.14;
-        let agcGain = 1.0;
-        if (rms > 0.0015 && rms < targetRms) {
-          agcGain = Math.min(4.5, targetRms / rms);
-        }
-
-        for (let i = 0; i < out.length; i++) {
-          out[i] = Math.tanh(out[i] * agcGain);
+        const rms = Math.sqrt(sumSq / Math.max(1, len));
+        const targetRms = 0.16;
+        if (rms > 0.001 && rms < targetRms) {
+          const gain = Math.min(5.0, targetRms / rms);
+          for (let i = 0; i < len; i++) {
+            buf[i] = Math.tanh(buf[i] * gain);
+          }
         }
 
         peak = 0;
-        for (let i = 0; i < out.length; i++) {
-          const absVal = Math.abs(out[i]);
-          if (absVal > peak) peak = absVal;
+        for (let i = 0; i < len; i++) {
+          const absV = Math.abs(buf[i]);
+          if (absV > peak) peak = absV;
         }
-        const targetPeak = 0.91;
-        if (peak > 0.003 && peak < targetPeak) {
-          const finalScale = Math.min(3.5, targetPeak / peak);
-          for (let i = 0; i < out.length; i++) {
-            out[i] = Math.max(-0.98, Math.min(0.98, out[i] * finalScale));
+        if (peak > 0.002 && peak < 0.92) {
+          const normScale = Math.min(3.5, 0.92 / peak);
+          for (let i = 0; i < len; i++) {
+            buf[i] = Math.max(-0.98, Math.min(0.98, buf[i] * normScale));
           }
         }
-        return out;
+        return buf;
       }
 
-      function encodeWav16kMono(samplesFloat32, sampleRate = 16000) {
-        const numSamples = samplesFloat32.length;
-        const buffer = new ArrayBuffer(44 + numSamples * 2);
-        const view = new DataView(buffer);
+      function float32ToWavBlob(samples16k, sampleRate = 16000) {
+        const numSamples = samples16k.length;
+        const ab = new ArrayBuffer(44 + numSamples * 2);
+        const dv = new DataView(ab);
+        const writeAscii = (off, s) => {
+          for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i));
+        };
+        writeAscii(0, 'RIFF');
+        dv.setUint32(4, 36 + numSamples * 2, true);
+        writeAscii(8, 'WAVE');
+        writeAscii(12, 'fmt ');
+        dv.setUint32(16, 16, true);
+        dv.setUint16(20, 1, true);
+        dv.setUint16(22, 1, true);
+        dv.setUint32(24, sampleRate, true);
+        dv.setUint32(28, sampleRate * 2, true);
+        dv.setUint16(32, 2, true);
+        dv.setUint16(34, 16, true);
+        writeAscii(36, 'data');
+        dv.setUint32(40, numSamples * 2, true);
 
-        function writeString(offset, str) {
-          for (let i = 0; i < str.length; i++) {
-            view.setUint8(offset + i, str.charCodeAt(i));
-          }
-        }
-
-        writeString(0, 'RIFF');
-        view.setUint32(4, 36 + numSamples * 2, true);
-        writeString(8, 'WAVE');
-        writeString(12, 'fmt ');
-        view.setUint32(16, 16, true); // PCM chunk size
-        view.setUint16(20, 1, true);  // PCM format
-        view.setUint16(22, 1, true);  // Mono
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, sampleRate * 2, true);
-        view.setUint16(32, 2, true);
-        view.setUint16(34, 16, true);
-        writeString(36, 'data');
-        view.setUint32(40, numSamples * 2, true);
-
-        let offset = 44;
+        let pos = 44;
         for (let i = 0; i < numSamples; i++) {
-          const s = Math.max(-1, Math.min(1, samplesFloat32[i]));
-          const int16 = s < 0 ? s * 0x8000 : s * 0x7fff;
-          view.setInt16(offset, int16, true);
-          offset += 2;
+          const s = Math.max(-1, Math.min(1, samples16k[i]));
+          dv.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          pos += 2;
         }
-        return new Blob([buffer], { type: 'audio/wav' });
+        return new Blob([ab], { type: 'audio/wav' });
       }
 
-      // -----------------------------------------------------------------------
-      // 5. DSP WEB WORKER (16 kHz, ~100 Hz HPF, 0.97 PRE-EMPHASIS, VAD,
-      //    24-BAND MEL MFCC c1..c12 + F0 OTOKORELASYON + HISTEREZIS)
-      // -----------------------------------------------------------------------
-      function createDspWorker() {
-        const workerCode = `
-          const TARGET_SR = 16000;
-          const FRAME_SIZE = 512; // 32 ms @ 16 kHz
-          const HOP_SIZE = 256;   // 16 ms hop @ 16 kHz
-          const NUM_MEL_BANDS = 24;
-          const NUM_MFCC = 12;    // c1 .. c12
+      // =====================================================================
+      // 5. SATIR ICI DSP WEB WORKER (16 kHz, 100 Hz HPF, 0.97 PRE-EMPHASIS,
+      //    VAD, 24-BAND MEL MFCC c1..c12 + F0 + CIFT ESIKLI HISTEREZIS)
+      // =====================================================================
+      function buildDspWorker() {
+        const code = `
+          const SR = 16000;
+          const FRAME_LEN = 512;
+          const HOP_LEN = 256;
+          const MEL_BANDS = 24;
+          const MFCC_COUNT = 12;
+          const BINS = FRAME_LEN / 2;
 
-          let currentMode = 'idle'; // 'idle' | 'auto-enroll' | 'manual-enroll' | 'capture'
-          let manualHolding = false;
-          let activeProfile = null;
-          let farFieldGain = 8.0;
-          let unfilteredCapture = false;
-          let calibratingNoiseFrames = 0;
-          let calibNoiseSum = 0;
-          const hpAlpha = Math.exp(-2 * Math.PI * 100 / TARGET_SR);
+          let mode = 'idle'; // 'idle' | 'auto' | 'manual' | 'capture'
+          let manualPressed = false;
+          let targetProfile = null;
+          let farGain = 8.0;
+          let captureAll5m = false;
 
-          // 0.97 onvurgulama (pre-emphasis) durumu
-          let prePrevSample = 0;
-          const preCoeff = 0.97;
+          // ~100 Hz birinci mertebe yuksek geciren filtre: alpha = rc / (rc + dt), fc = 100
+          const dt = 1 / SR;
+          const rc = 1 / (2 * Math.PI * 100);
+          const hpAlpha = rc / (rc + dt);
+          let hpPrevIn = 0;
+          let hpPrevOut = 0;
+
+          // 0.97 onvurgulama (pre-emphasis)
+          const preAlpha = 0.97;
+          let prePrev = 0;
 
           // Hann penceresi
-          const hannWindow = new Float64Array(FRAME_SIZE);
-          for (let i = 0; i < FRAME_SIZE; i++) {
-            hannWindow[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (FRAME_SIZE - 1)));
+          const hann = new Float64Array(FRAME_LEN);
+          for (let n = 0; n < FRAME_LEN; n++) {
+            hann[n] = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (FRAME_LEN - 1)));
           }
 
-          // 24 bantli Mel Filtre Bankasi (256 pozitif frekans bin icin)
-          const FFT_BINS = FRAME_SIZE / 2;
-          function hzToMel(hz) {
-            return 2595 * Math.log10(1 + hz / 700);
-          }
-          function melToHz(mel) {
-            return 700 * (Math.pow(10, mel / 2595) - 1);
-          }
+          // 24 bantli Mel filtre bankasi (100 Hz - 7600 Hz)
+          function toMel(hz) { return 2595 * Math.log10(1 + hz / 700); }
+          function fromMel(mel) { return 700 * (Math.pow(10, mel / 2595) - 1); }
 
-          const melFilters = [];
-          (function buildMelFilterbank() {
-            const minMel = hzToMel(100);
-            const maxMel = hzToMel(7800);
-            const melPoints = new Float64Array(NUM_MEL_BANDS + 2);
-            for (let m = 0; m < NUM_MEL_BANDS + 2; m++) {
-              melPoints[m] = minMel + (m * (maxMel - minMel)) / (NUM_MEL_BANDS + 1);
+          const filterbank = [];
+          (function initMel() {
+            const melMin = toMel(100);
+            const melMax = toMel(7600);
+            const pts = new Float64Array(MEL_BANDS + 2);
+            for (let i = 0; i < MEL_BANDS + 2; i++) {
+              pts[i] = melMin + (i * (melMax - melMin)) / (MEL_BANDS + 1);
             }
-            const binFreqs = new Float64Array(FFT_BINS);
-            for (let k = 0; k < FFT_BINS; k++) {
-              binFreqs[k] = (k * TARGET_SR) / FRAME_SIZE;
-            }
-            for (let m = 1; m <= NUM_MEL_BANDS; m++) {
-              const fLeft = melToHz(melPoints[m - 1]);
-              const fCenter = melToHz(melPoints[m]);
-              const fRight = melToHz(melPoints[m + 1]);
-              const weights = new Float64Array(FFT_BINS);
-              for (let k = 0; k < FFT_BINS; k++) {
-                const f = binFreqs[k];
-                if (f >= fLeft && f <= fCenter && fCenter > fLeft) {
-                  weights[k] = (f - fLeft) / (fCenter - fLeft);
-                } else if (f > fCenter && f <= fRight && fRight > fCenter) {
-                  weights[k] = (fRight - f) / (fRight - fCenter);
-                }
+            const freqs = new Float64Array(BINS);
+            for (let k = 0; k < BINS; k++) freqs[k] = (k * SR) / FRAME_LEN;
+
+            for (let m = 1; m <= MEL_BANDS; m++) {
+              const fL = fromMel(pts[m - 1]);
+              const fC = fromMel(pts[m]);
+              const fR = fromMel(pts[m + 1]);
+              const w = new Float64Array(BINS);
+              for (let k = 0; k < BINS; k++) {
+                const f = freqs[k];
+                if (f >= fL && f <= fC && fC > fL) w[k] = (f - fL) / (fC - fL);
+                else if (f > fC && f <= fR && fR > fC) w[k] = (fR - f) / (fR - fC);
               }
-              melFilters.push(weights);
+              filterbank.push(w);
             }
           })();
 
-          // Uyarlanabilir gurultu tabani ve VAD durumu (5m uzak ses icin dusuk taban)
-          let noiseFloorRms = 0.00045;
-          let speechHangover = 0;
-          let ringSamples = new Float32Array(0);
+          let noiseFloor = 0.00045;
+          let calibRemaining = 0;
+          let calibSum = 0;
+          let calibTotal = 1;
+          let vadHold = 0;
+          let sampleCarry = new Float32Array(0);
 
-          // Ogrenme biriktiricisi (otomatik ~12 sn, manuel ~6 sn temiz konusma)
-          let enrolledFrames = 0;
-          let targetFrames = Math.round((12.0 * TARGET_SR) / HOP_SIZE);
-          let sumMfcc = new Float64Array(NUM_MFCC);
-          let sumSqMfcc = new Float64Array(NUM_MFCC);
-          let f0Samples = [];
-          let lastUiPost = 0;
+          // Ogrenme biriktirici
+          let accFrames = 0;
+          let neededFrames = Math.round(10.0 * (SR / HOP_LEN));
+          let mfccSum = new Float64Array(MFCC_COUNT);
+          let mfccSqSum = new Float64Array(MFCC_COUNT);
+          let pitchList = [];
+          let lastPostMs = 0;
 
-          // Cift esikli (histerezis) konusmaci eslestirme durumu (yaklaşık 1m mesafe için uyarlanmış)
-          let smoothedSim = 0;
-          let isMatchedLocked = false;
-          let matchHoldCounter = 0;
-          let nonMatchCounter = 0;
-          const HIGH_THRESHOLD = 0.48;
-          const LOW_THRESHOLD = 0.34;
+          // Cift esikli histerezis + ~900 ms birakma tutma (56 hop * 16ms ≈ 896 ms)
+          let smoothScore = 0;
+          let locked = false;
+          let enterCount = 0;
+          let exitCount = 0;
+          const enterThreshold = 0.34;
+          const exitThreshold = 0.21;
+          const RELEASE_HOLD_HOPS = 56;
 
-          // Kayit kesiti tamponu (16ms hop -> ~520ms hangover, ~240ms min konuşma)
-          let captureBuffer = [];
-          let captureActiveFrames = 0;
-          let captureSilenceFrames = 0;
-          const MAX_SILENCE_FRAMES = Math.round(0.55 * (TARGET_SR / HOP_SIZE));
-          const MIN_SPEECH_FRAMES = Math.round(0.24 * (TARGET_SR / HOP_SIZE));
+          // Kesit tamponu
+          let segChunks = [];
+          let segVoiceHops = 0;
+          let segGapHops = 0;
+          const MAX_GAP_HOPS = Math.round(0.90 * (SR / HOP_LEN));
+          const MIN_VOICE_HOPS = Math.round(0.20 * (SR / HOP_LEN));
 
-          function resetEnrollment() {
-            enrolledFrames = 0;
-            sumMfcc = new Float64Array(NUM_MFCC);
-            sumSqMfcc = new Float64Array(NUM_MFCC);
-            f0Samples = [];
-            lastUiPost = 0;
+          function resetAcc() {
+            accFrames = 0;
+            mfccSum = new Float64Array(MFCC_COUNT);
+            mfccSqSum = new Float64Array(MFCC_COUNT);
+            pitchList = [];
+            lastPostMs = 0;
           }
 
-          function preprocessSample(x) {
-            // ~100 Hz High-Pass Filter
+          function filterSample(x) {
             const hp = hpAlpha * (hpPrevOut + x - hpPrevIn);
             hpPrevIn = x;
             hpPrevOut = hp;
-
-            // 0.97 Pre-emphasis
-            const pre = hp - preCoeff * prePrevSample;
-            prePrevSample = hp;
+            const pre = hp - preAlpha * prePrev;
+            prePrev = hp;
             return pre;
           }
 
-          function computeRms(arr) {
-            let sumSq = 0;
-            for (let i = 0; i < arr.length; i++) {
-              const v = arr[i];
-              sumSq += v * v;
-            }
-            return Math.sqrt(sumSq / Math.max(1, arr.length));
+          function calcRms(buf) {
+            let s = 0;
+            for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+            return Math.sqrt(s / Math.max(1, buf.length));
           }
 
-          // DFT genlik/guc spektrumu (512 ornek -> 256 bin)
-          function computePowerSpectrum(windowedFrame) {
-            const power = new Float64Array(FFT_BINS);
-            for (let k = 0; k < FFT_BINS; k++) {
+          function calcSpectrum(winFrame) {
+            const spec = new Float64Array(BINS);
+            for (let k = 0; k < BINS; k++) {
               let re = 0;
               let im = 0;
-              const angleStep = (-2 * Math.PI * k) / FRAME_SIZE;
-              for (let n = 0; n < FRAME_SIZE; n++) {
-                const theta = angleStep * n;
-                const s = windowedFrame[n];
-                re += s * Math.cos(theta);
-                im += s * Math.sin(theta);
+              const base = (-2 * Math.PI * k) / FRAME_LEN;
+              for (let n = 0; n < FRAME_LEN; n++) {
+                const ang = base * n;
+                const val = winFrame[n];
+                re += val * Math.cos(ang);
+                im += val * Math.sin(ang);
               }
-              power[k] = (re * re + im * im) / FRAME_SIZE + 1e-12;
+              spec[k] = (re * re + im * im) / FRAME_LEN + 1e-12;
             }
-            return power;
+            return spec;
           }
 
-          // 24 bant Mel -> DCT -> c1..c12 MFCC
-          function extractMfcc12(powerSpec) {
-            const logMel = new Float64Array(NUM_MEL_BANDS);
-            for (let m = 0; m < NUM_MEL_BANDS; m++) {
-              const w = melFilters[m];
-              let energy = 0;
-              for (let k = 0; k < FFT_BINS; k++) {
-                energy += powerSpec[k] * w[k];
-              }
-              logMel[m] = Math.log(Math.max(1e-10, energy));
+          function calcMfcc12(spec) {
+            const melLog = new Float64Array(MEL_BANDS);
+            for (let m = 0; m < MEL_BANDS; m++) {
+              const fb = filterbank[m];
+              let e = 0;
+              for (let k = 0; k < BINS; k++) e += spec[k] * fb[k];
+              melLog[m] = Math.log(Math.max(1e-10, e));
             }
-            const mfcc = new Float64Array(NUM_MFCC);
-            for (let c = 1; c <= NUM_MFCC; c++) {
+            const coeffs = new Float64Array(MFCC_COUNT);
+            for (let c = 1; c <= MFCC_COUNT; c++) {
               let sum = 0;
-              for (let m = 0; m < NUM_MEL_BANDS; m++) {
-                sum += logMel[m] * Math.cos((Math.PI * c * (m + 0.5)) / NUM_MEL_BANDS);
+              for (let m = 0; m < MEL_BANDS; m++) {
+                sum += melLog[m] * Math.cos((Math.PI * c * (m + 0.5)) / MEL_BANDS);
               }
-              mfcc[c - 1] = sum;
+              coeffs[c - 1] = sum;
             }
-            return mfcc;
+            return coeffs;
           }
 
-          // Otokorelasyon tabanli temel frekans (F0: 75 Hz - 400 Hz)
-          function estimatePitchF0(frame) {
-            const minLag = Math.floor(TARGET_SR / 400); // 40
-            const maxLag = Math.floor(TARGET_SR / 75);  // 213
+          function calcPitchF0(frame) {
+            const minLag = Math.floor(SR / 420);
+            const maxLag = Math.floor(SR / 75);
+            let e0 = 0;
+            for (let i = 0; i < frame.length; i++) e0 += frame[i] * frame[i];
+            if (e0 < 1e-7) return 0;
+
             let bestLag = -1;
             let bestCorr = 0;
-
-            let energy0 = 0;
-            for (let i = 0; i < frame.length; i++) {
-              energy0 += frame[i] * frame[i];
-            }
-            if (energy0 < 1e-7) return 0;
-
             for (let lag = minLag; lag <= maxLag && lag < frame.length; lag++) {
-              let corr = 0;
-              let eLag = 0;
-              const limit = frame.length - lag;
-              for (let i = 0; i < limit; i++) {
+              let num = 0;
+              let denB = 0;
+              const end = frame.length - lag;
+              for (let i = 0; i < end; i++) {
                 const a = frame[i];
                 const b = frame[i + lag];
-                corr += a * b;
-                eLag += b * b;
+                num += a * b;
+                denB += b * b;
               }
-              const norm = Math.sqrt(energy0 * eLag) + 1e-12;
-              const r = corr / norm;
+              const r = num / (Math.sqrt(e0 * denB) + 1e-12);
               if (r > bestCorr) {
                 bestCorr = r;
                 bestLag = lag;
               }
             }
-
-            if (bestLag > 0 && bestCorr > 0.32) {
-              return TARGET_SR / bestLag;
-          // Cift esikli (histerezis) konusmaci eslestirme durumu (5m yankı ve zayıflama toleranslı)
-          let smoothedSim = 0;
-          let isMatchedLocked = false;
-          let matchHoldCounter = 0;
-          let nonMatchCounter = 0;
-          const HIGH_THRESHOLD = 0.34;
-          const LOW_THRESHOLD = 0.22;
-
-          // Kayit kesiti tamponu (16ms hop -> ~900ms release hold / hangover, ~200ms min konuşma)
-          let captureBuffer = [];
-          let captureActiveFrames = 0;
-          let captureSilenceFrames = 0;
-          const MAX_SILENCE_FRAMES = Math.round(0.90 * (TARGET_SR / HOP_SIZE));
-          const MIN_SPEECH_FRAMES = Math.round(0.20 * (TARGET_SR / HOP_SIZE));
-<!-- ... existing ... -->
-          function computeSimilarity(mfcc, f0) {
-            if (!activeProfile || !activeProfile.mfccMean) return 0;
-            const mean = activeProfile.mfccMean;
-            const std = activeProfile.mfccStd || [];
-
-            let distSq = 0;
-            for (let i = 0; i < NUM_MFCC; i++) {
-              // 5 metre mesafedeki oda yankısı ve spektral eğim farklarına geniş tolerans
-              const s = Math.max(4.0, (std[i] || 4.5) * 1.65);
-              const d = (mfcc[i] - (mean[i] || 0)) / s;
-              distSq += d * d;
+            if (bestLag > 0 && bestCorr > 0.30) {
+              return SR / bestLag;
             }
-            const rmse = Math.sqrt(distSq / NUM_MFCC);
-            const mfccSim = Math.exp(-0.18 * rmse);
-
-            let pitchSim = 0.82;
-            if (f0 > 0 && activeProfile.f0Mean > 0) {
-              const f0Diff = Math.abs(f0 - activeProfile.f0Mean);
-              pitchSim = Math.max(0.35, 1 - f0Diff / 160);
-            }
-
-            return Math.max(0, Math.min(1, 0.78 * mfccSim + 0.22 * pitchSim));
+            return 0;
           }
 
-          function emitProfile(originMode) {
-            const count = Math.max(1, enrolledFrames);
+          function calcSimilarity(coeffs, f0) {
+            if (!targetProfile || !Array.isArray(targetProfile.mfccMean)) return 0;
+            const mean = targetProfile.mfccMean;
+            const std = targetProfile.mfccStd || [];
+
+            let dot = 0;
+            let normA = 0;
+            let normB = 0;
+            let distSq = 0;
+
+            for (let i = 0; i < MFCC_COUNT; i++) {
+              const s = Math.max(3.5, (std[i] || 4.0) * 1.65);
+              const a = (coeffs[i] - (mean[i] || 0)) / s;
+              const b = 0;
+              dot += a * a;
+              normA += a * a;
+              normB += 1;
+              distSq += a * a;
+            }
+            const rmse = Math.sqrt(distSq / MFCC_COUNT);
+            const euclidSim = Math.exp(-0.20 * rmse);
+            const cosApprox = 1 / (1 + 0.12 * Math.sqrt(dot));
+            const featSim = 0.65 * euclidSim + 0.35 * cosApprox;
+
+            let f0Sim = 0.82;
+            if (f0 > 0 && targetProfile.f0Mean > 0) {
+              f0Sim = Math.max(0.35, 1 - Math.abs(f0 - targetProfile.f0Mean) / 160);
+            }
+
+            const combined = 0.78 * featSim + 0.22 * f0Sim;
+            return Math.max(0, Math.min(1, combined * 1.15 + 0.08));
+          }
+
+          function finishEnrollment(origin) {
+            const count = Math.max(1, accFrames);
             const mfccMean = [];
             const mfccStd = [];
-            for (let i = 0; i < NUM_MFCC; i++) {
-              const mu = sumMfcc[i] / count;
-              const variance = Math.max(0.25, (sumSqMfcc[i] / count) - mu * mu);
+            for (let i = 0; i < MFCC_COUNT; i++) {
+              const mu = mfccSum[i] / count;
+              const variance = Math.max(0.25, (mfccSqSum[i] / count) - mu * mu);
               mfccMean.push(mu);
               mfccStd.push(Math.sqrt(variance));
             }
-
             let f0Mean = 0;
-            if (f0Samples.length > 0) {
-              let sumF0 = 0;
-              for (let i = 0; i < f0Samples.length; i++) sumF0 += f0Samples[i];
-              f0Mean = sumF0 / f0Samples.length;
+            if (pitchList.length > 0) {
+              let s0 = 0;
+              for (let i = 0; i < pitchList.length; i++) s0 += pitchList[i];
+              f0Mean = s0 / pitchList.length;
             }
-
+            const durationSec = Number(((accFrames * HOP_LEN) / SR).toFixed(2));
             self.postMessage({
-              type: 'enroll-complete',
-              originMode,
-              profile: {
-                mfccMean,
-                mfccStd,
-                f0Mean,
-                frameCount: enrolledFrames,
-                durationSec: Number(((enrolledFrames * HOP_SIZE) / TARGET_SR).toFixed(2))
-              }
+              type: 'enroll-done',
+              origin,
+              profile: { mfccMean, mfccStd, f0Mean, durationSec }
             });
-            resetEnrollment();
-            currentMode = 'idle';
+            resetAcc();
+            mode = 'idle';
           }
 
-          function flushCaptureSegment() {
-            if (captureActiveFrames >= MIN_SPEECH_FRAMES && captureBuffer.length > 0) {
-              let totalLen = 0;
-              for (let i = 0; i < captureBuffer.length; i++) totalLen += captureBuffer[i].length;
-              const merged = new Float32Array(totalLen);
-              let offset = 0;
-              for (let i = 0; i < captureBuffer.length; i++) {
-                merged.set(captureBuffer[i], offset);
-                offset += captureBuffer[i].length;
+          function flushSegment() {
+            if (segVoiceHops >= MIN_VOICE_HOPS && segChunks.length > 0) {
+              let total = 0;
+              for (let i = 0; i < segChunks.length; i++) total += segChunks[i].length;
+              const merged = new Float32Array(total);
+              let off = 0;
+              for (let i = 0; i < segChunks.length; i++) {
+                merged.set(segChunks[i], off);
+                off += segChunks[i].length;
               }
-              const durationSec = merged.length / TARGET_SR;
               self.postMessage(
                 {
-                  type: 'recorded-segment',
+                  type: 'segment-ready',
                   samples16k: merged,
-                  durationSec: Number(durationSec.toFixed(2))
+                  durationSec: Number((merged.length / SR).toFixed(2))
                 },
                 [merged.buffer]
               );
             }
-            captureBuffer = [];
-            captureActiveFrames = 0;
-            captureSilenceFrames = 0;
+            segChunks = [];
+            segVoiceHops = 0;
+            segGapHops = 0;
           }
 
-          function shouldPostProgress(pct) {
+          function canPost(forcePct) {
             const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
-            if (pct >= 100 || now - lastUiPost >= 60) {
-              lastUiPost = now;
+            if (forcePct >= 100 || now - lastPostMs >= 65) {
+              lastPostMs = now;
               return true;
             }
             return false;
           }
 
-          function processChunk16k(chunk16k) {
+          function runDsp16k(chunk16k) {
             if (!chunk16k || chunk16k.length === 0) return;
 
-            const preChunk = new Float32Array(chunk16k.length);
+            const filtered = new Float32Array(chunk16k.length);
             for (let i = 0; i < chunk16k.length; i++) {
-              const gained = Math.max(-1, Math.min(1, chunk16k[i] * farFieldGain));
-              preChunk[i] = preprocessSample(gained);
+              const amp = Math.max(-1, Math.min(1, chunk16k[i] * farGain));
+              filtered[i] = filterSample(amp);
             }
 
-            const combined = new Float32Array(ringSamples.length + preChunk.length);
-            combined.set(ringSamples, 0);
-            combined.set(preChunk, ringSamples.length);
+            const combined = new Float32Array(sampleCarry.length + filtered.length);
+            combined.set(sampleCarry, 0);
+            combined.set(filtered, sampleCarry.length);
 
-            let cursor = 0;
-            while (cursor + FRAME_SIZE <= combined.length) {
-              const frame = combined.subarray(cursor, cursor + FRAME_SIZE);
-              const rms = computeRms(frame);
+            let idx = 0;
+            while (idx + FRAME_LEN <= combined.length) {
+              const frame = combined.subarray(idx, idx + FRAME_LEN);
+              const rms = calcRms(frame);
 
-              if (calibratingNoiseFrames > 0) {
-                calibNoiseSum += rms;
-                calibratingNoiseFrames--;
-                if (calibratingNoiseFrames === 0) {
-                  const measured = calibNoiseSum / Math.max(1, Math.round(1.0 * (TARGET_SR / HOP_SIZE)));
-                  noiseFloorRms = Math.max(0.0002, Math.min(0.012, measured));
-                  calibNoiseSum = 0;
-                  self.postMessage({ type: 'noise-calibrated', noiseFloorRms });
+              if (calibRemaining > 0) {
+                calibSum += rms;
+                calibRemaining--;
+                if (calibRemaining === 0) {
+                  noiseFloor = Math.max(0.0002, Math.min(0.015, calibSum / Math.max(1, calibTotal)));
+                  calibSum = 0;
+                  self.postMessage({ type: 'calib-done', noiseFloor });
                 }
               }
 
-              // 5m mesafedeki kısık konuşmalar için düşük enerji (~0.00055) ve düşük SNR (~1.16) eşikleri
-              const noiseCap = 0.0065;
-              const snr = rms / Math.max(0.0002, noiseFloorRms);
-              const minRmsThreshold = currentMode === 'capture' ? 0.00055 : 0.0012;
-              const minSnrThreshold = currentMode === 'capture' ? 1.16 : 1.35;
-              const aboveNoise = rms >= minRmsThreshold && snr >= minSnrThreshold;
+              const snr = rms / Math.max(0.0002, noiseFloor);
+              const minRms = mode === 'capture' ? 0.0005 : 0.0011;
+              const minSnr = mode === 'capture' ? 1.15 : 1.30;
+              const isAbove = rms >= minRms && snr >= minSnr;
 
-              if (!aboveNoise) {
-                const safeNoise = Math.min(noiseCap, Math.max(0.0002, rms));
-                noiseFloorRms = 0.92 * noiseFloorRms + 0.08 * safeNoise;
-                speechHangover = Math.max(0, speechHangover - 1);
+              if (!isAbove) {
+                noiseFloor = 0.92 * noiseFloor + 0.08 * Math.min(0.008, Math.max(0.0002, rms));
+                vadHold = Math.max(0, vadHold - 1);
               } else {
-                // 5m konuşma sırasında oda gürültü tabanının yukarı kaymasını sıkı sınırla
-                const slowNoise = Math.min(noiseFloorRms * 1.005, Math.max(0.0002, rms * 0.06));
-                noiseFloorRms = Math.min(noiseCap, 0.9985 * noiseFloorRms + 0.0015 * slowNoise);
-                speechHangover = currentMode === 'capture' ? 28 : 5;
+                const guarded = Math.min(noiseFloor * 1.005, Math.max(0.0002, rms * 0.05));
+                noiseFloor = Math.min(0.008, 0.9985 * noiseFloor + 0.0015 * guarded);
+                vadHold = mode === 'capture' ? 30 : 6;
               }
 
-              const isSpeech = currentMode === 'capture'
-                ? (speechHangover > 0 || (rms >= minRmsThreshold * 0.95 && snr >= 1.12))
-                : (speechHangover > 0 || rms > Math.max(0.0018, noiseFloorRms * 1.45));
+              const voiceActive = mode === 'capture'
+                ? (vadHold > 0 || (rms >= minRms * 0.95 && snr >= 1.12))
+                : (vadHold > 0 || rms >= minRms);
 
-              const windowed = new Float64Array(FRAME_SIZE);
-              for (let i = 0; i < FRAME_SIZE; i++) {
-                windowed[i] = frame[i] * hannWindow[i];
-              }
-              const power = computePowerSpectrum(windowed);
-              const mfcc = extractMfcc12(power);
-              const f0 = estimatePitchF0(frame);
+              const win = new Float64Array(FRAME_LEN);
+              for (let n = 0; n < FRAME_LEN; n++) win[n] = frame[n] * hann[n];
+              const spec = calcSpectrum(win);
+              const coeffs = calcMfcc12(spec);
+              const f0 = calcPitchF0(frame);
 
-              if (currentMode === 'auto-enroll') {
-                // Otomatik tanima: konusma karakteri veya net enerji saglandiginda hizli biriktir
-                const validAutoSlice = isSpeech && rms > Math.max(0.0015, noiseFloorRms * 1.25);
-                if (validAutoSlice) {
-                  enrolledFrames++;
-                  for (let i = 0; i < NUM_MFCC; i++) {
-                    sumMfcc[i] += mfcc[i];
-                    sumSqMfcc[i] += mfcc[i] * mfcc[i];
+              if (mode === 'auto') {
+                const okFrame = voiceActive && rms > Math.max(0.0011, noiseFloor * 1.2);
+                if (okFrame) {
+                  accFrames++;
+                  for (let c = 0; c < MFCC_COUNT; c++) {
+                    mfccSum[c] += coeffs[c];
+                    mfccSqSum[c] += coeffs[c] * coeffs[c];
                   }
-                  if (f0 > 0) f0Samples.push(f0);
+                  if (f0 > 0) pitchList.push(f0);
                 }
-
-                const pct = Math.min(100, Math.round((enrolledFrames / targetFrames) * 100));
-                if (shouldPostProgress(pct)) {
+                const pct = Math.min(100, Math.round((accFrames / neededFrames) * 100));
+                if (canPost(pct)) {
                   self.postMessage({
-                    type: 'enroll-progress',
-                    mode: 'auto',
-                    progressPct: pct,
+                    type: 'enroll-tick',
+                    origin: 'auto',
+                    pct,
                     rms,
-                    isSpeech: validAutoSlice,
+                    active: okFrame,
                     f0,
-                    cleanSec: (enrolledFrames * HOP_SIZE) / TARGET_SR,
-                    targetSec: (targetFrames * HOP_SIZE) / TARGET_SR
+                    sec: (accFrames * HOP_LEN) / SR,
+                    totalSec: (neededFrames * HOP_LEN) / SR
                   });
                 }
-
-                if (enrolledFrames >= targetFrames) {
-                  emitProfile('auto');
-                  ringSamples = new Float32Array(0);
+                if (accFrames >= neededFrames) {
+                  finishEnrollment('auto');
+                  sampleCarry = new Float32Array(0);
                   return;
                 }
-              } else if (currentMode === 'manual-enroll') {
-                // Manuel tanima: basili tutuldugunda dusuk esikle hizli biriktir
-                const minManualRms = Math.max(0.0008, Math.min(0.01, noiseFloorRms * 1.1));
-                const accepted = manualHolding && rms > minManualRms;
-                if (accepted) {
-                  enrolledFrames++;
-                  for (let i = 0; i < NUM_MFCC; i++) {
-                    sumMfcc[i] += mfcc[i];
-                    sumSqMfcc[i] += mfcc[i] * mfcc[i];
+              } else if (mode === 'manual') {
+                const okManual = manualPressed && rms > Math.max(0.0007, noiseFloor * 1.05);
+                if (okManual) {
+                  accFrames++;
+                  for (let c = 0; c < MFCC_COUNT; c++) {
+                    mfccSum[c] += coeffs[c];
+                    mfccSqSum[c] += coeffs[c] * coeffs[c];
                   }
-                  if (f0 > 0) f0Samples.push(f0);
+                  if (f0 > 0) pitchList.push(f0);
                 }
-
-                const pct = Math.min(100, Math.round((enrolledFrames / targetFrames) * 100));
-                if (shouldPostProgress(pct)) {
+                const pct = Math.min(100, Math.round((accFrames / neededFrames) * 100));
+                if (canPost(pct)) {
                   self.postMessage({
-                    type: 'enroll-progress',
-                    mode: 'manual',
-                    progressPct: pct,
+                    type: 'enroll-tick',
+                    origin: 'manual',
+                    pct,
                     rms,
-                    isSpeech: accepted,
-                    holding: manualHolding,
+                    active: okManual,
+                    holding: manualPressed,
                     f0,
-                    cleanSec: (enrolledFrames * HOP_SIZE) / TARGET_SR,
-                    targetSec: (targetFrames * HOP_SIZE) / TARGET_SR
+                    sec: (accFrames * HOP_LEN) / SR,
+                    totalSec: (neededFrames * HOP_LEN) / SR
                   });
                 }
-
-                if (enrolledFrames >= targetFrames) {
-                  emitProfile('manual');
-                  ringSamples = new Float32Array(0);
+                if (accFrames >= neededFrames) {
+                  finishEnrollment('manual');
+                  sampleCarry = new Float32Array(0);
                   return;
                 }
-              } else if (currentMode === 'capture' && (activeProfile || unfilteredCapture)) {
-                const distantSpeechMinRms = Math.max(0.0005, noiseFloorRms * 1.12);
-                let rawSim = 0;
-                if (unfilteredCapture) {
-                  rawSim = isSpeech && rms >= distantSpeechMinRms ? 0.92 : 0;
-                } else if (isSpeech && rms >= distantSpeechMinRms && activeProfile) {
-                  rawSim = computeSimilarity(mfcc, f0);
-                  // 5 metre mesafede oda yankısına karşı mesafe telafisi
-                  rawSim = Math.min(1, rawSim * 1.14 + 0.08);
+              } else if (mode === 'capture' && (targetProfile || captureAll5m)) {
+                const minSpeech = Math.max(0.0005, noiseFloor * 1.12);
+                let rawScore = 0;
+                if (captureAll5m) {
+                  rawScore = voiceActive && rms >= minSpeech ? 0.92 : 0;
+                } else if (voiceActive && rms >= minSpeech && targetProfile) {
+                  rawScore = calcSimilarity(coeffs, f0);
                 }
-                smoothedSim = 0.58 * smoothedSim + 0.42 * rawSim;
 
-                // Cift esikli (histerezis) karar mekanizmasi: ~900ms (~56 hop) bırakma tutma süresi
-                if (!isMatchedLocked) {
-                  if (unfilteredCapture) {
-                    if (isSpeech && rms >= distantSpeechMinRms) {
-                      matchHoldCounter++;
-                      if (matchHoldCounter >= 2) {
-                        isMatchedLocked = true;
-                        nonMatchCounter = 0;
-                      }
-                    } else {
-                      matchHoldCounter = Math.max(0, matchHoldCounter - 1);
-                    }
-                  } else if (smoothedSim >= HIGH_THRESHOLD && isSpeech && rms >= distantSpeechMinRms) {
-                    matchHoldCounter++;
-                    if (matchHoldCounter >= 2) {
-                      isMatchedLocked = true;
-                      nonMatchCounter = 0;
+                smoothScore = 0.56 * smoothScore + 0.44 * rawScore;
+
+                if (!locked) {
+                  const canEnter = captureAll5m
+                    ? (voiceActive && rms >= minSpeech)
+                    : (smoothScore >= enterThreshold && voiceActive && rms >= minSpeech);
+                  if (canEnter) {
+                    enterCount++;
+                    if (enterCount >= 2) {
+                      locked = true;
+                      exitCount = 0;
                     }
                   } else {
-                    matchHoldCounter = Math.max(0, matchHoldCounter - 1);
+                    enterCount = Math.max(0, enterCount - 1);
                   }
                 } else {
-                  const exitCond = unfilteredCapture
-                    ? (!isSpeech && rms < distantSpeechMinRms * 0.85)
-                    : (smoothedSim < LOW_THRESHOLD || (!isSpeech && rms < distantSpeechMinRms * 0.80));
-                  if (exitCond) {
-                    nonMatchCounter++;
-                    if (nonMatchCounter >= 56) {
-                      isMatchedLocked = false;
-                      matchHoldCounter = 0;
+                  const shouldLeave = captureAll5m
+                    ? (!voiceActive && rms < minSpeech * 0.85)
+                    : (smoothScore < exitThreshold || (!voiceActive && rms < minSpeech * 0.80));
+                  if (shouldLeave) {
+                    exitCount++;
+                    if (exitCount >= RELEASE_HOLD_HOPS) {
+                      locked = false;
+                      enterCount = 0;
                     }
                   } else {
-                    nonMatchCounter = 0;
+                    exitCount = 0;
                   }
                 }
 
-                if (isMatchedLocked) {
-                  captureBuffer.push(new Float32Array(frame));
-                  captureActiveFrames++;
-                  captureSilenceFrames = 0;
-                } else if (captureActiveFrames > 0) {
-                  captureBuffer.push(new Float32Array(frame));
-                  captureSilenceFrames++;
-                  if (captureSilenceFrames >= MAX_SILENCE_FRAMES) {
-                    flushCaptureSegment();
+                if (locked) {
+                  segChunks.push(new Float32Array(frame));
+                  segVoiceHops++;
+                  segGapHops = 0;
+                } else if (segVoiceHops > 0) {
+                  segChunks.push(new Float32Array(frame));
+                  segGapHops++;
+                  if (segGapHops >= MAX_GAP_HOPS) {
+                    flushSegment();
                   }
                 }
 
-                if (shouldPostProgress(isMatchedLocked ? 50 : 0)) {
+                if (canPost(locked ? 50 : 0)) {
                   self.postMessage({
-                    type: 'capture-status',
-                    matched: isMatchedLocked,
-                    similarity: smoothedSim,
+                    type: 'capture-tick',
+                    locked,
+                    score: smoothScore,
                     rms,
-                    noiseFloorRms,
+                    noiseFloor,
                     snr,
-                    isSpeech,
-                    unfiltered: unfilteredCapture
+                    voiceActive,
+                    captureAll5m
                   });
                 }
               }
 
-              cursor += HOP_SIZE;
+              idx += HOP_LEN;
             }
 
-            ringSamples = combined.slice(cursor);
+            sampleCarry = combined.slice(idx);
           }
 
-          self.onmessage = function (e) {
-            const msg = e.data || {};
-            if (msg.type === 'set-gain') {
-              const g = Number(msg.gain);
-              if (!Number.isNaN(g) && g >= 1 && g <= 20) {
-                farFieldGain = g;
+          self.onmessage = function (ev) {
+            const d = ev.data || {};
+            if (d.type === 'set-gain') {
+              const g = Number(d.gain);
+              if (!Number.isNaN(g) && g >= 1 && g <= 12) farGain = g;
+            } else if (d.type === 'set-capture-all') {
+              captureAll5m = Boolean(d.enabled);
+              locked = false;
+              enterCount = 0;
+              exitCount = 0;
+            } else if (d.type === 'calibrate-noise') {
+              calibTotal = Math.max(10, Math.round(1.0 * (SR / HOP_LEN)));
+              calibRemaining = calibTotal;
+              calibSum = 0;
+            } else if (d.type === 'set-profile') {
+              targetProfile = d.profile || null;
+              smoothScore = 0;
+              locked = false;
+              enterCount = 0;
+              exitCount = 0;
+            } else if (d.type === 'manual-hold') {
+              manualPressed = Boolean(d.holding);
+            } else if (d.type === 'set-mode') {
+              if (mode === 'capture' && d.mode !== 'capture') {
+                flushSegment();
               }
-            } else if (msg.type === 'set-unfiltered') {
-              unfilteredCapture = Boolean(msg.enabled);
-              isMatchedLocked = false;
-              matchHoldCounter = 0;
-              nonMatchCounter = 0;
-            } else if (msg.type === 'calibrate-noise') {
-              calibratingNoiseFrames = Math.max(10, Math.round(1.0 * (TARGET_SR / HOP_SIZE)));
-              calibNoiseSum = 0;
-            } else if (msg.type === 'set-mode') {
+              mode = d.mode || 'idle';
+              const sec = Number(d.sec) || (mode === 'manual' ? 6.0 : 10.0);
+              neededFrames = Math.max(20, Math.round(sec * (SR / HOP_LEN)));
+              if (d.reset) resetAcc();
+              if (mode === 'idle') manualPressed = false;
+            } else if (d.type === 'audio-in') {
+              const inp = d.samples;
+              const srcRate = Number(d.sampleRate) || SR;
+              if (!inp || inp.length === 0) return;
 
-              let chunk16k;
-              if (Math.abs(srcRate - TARGET_SR) < 1) {
-                chunk16k = new Float32Array(inputSamples);
+              let out16k;
+              if (Math.abs(srcRate - SR) < 1) {
+                out16k = new Float32Array(inp);
               } else {
-                const ratio = srcRate / TARGET_SR;
-                const outLen = Math.max(1, Math.floor(inputSamples.length / ratio));
-                chunk16k = new Float32Array(outLen);
+                const ratio = srcRate / SR;
+                const outLen = Math.max(1, Math.floor(inp.length / ratio));
+                out16k = new Float32Array(outLen);
                 for (let i = 0; i < outLen; i++) {
-                  const srcPos = i * ratio;
-                  const idx0 = Math.floor(srcPos);
-                  const idx1 = Math.min(inputSamples.length - 1, idx0 + 1);
-                  const frac = srcPos - idx0;
-                  chunk16k[i] = inputSamples[idx0] * (1 - frac) + inputSamples[idx1] * frac;
+                  const pos = i * ratio;
+                  const i0 = Math.floor(pos);
+                  const i1 = Math.min(inp.length - 1, i0 + 1);
+                  const frac = pos - i0;
+                  out16k[i] = inp[i0] * (1 - frac) + inp[i1] * frac;
                 }
               }
-              processChunk16k(chunk16k);
+              runDsp16k(out16k);
             }
           };
         `;
-        const blob = new Blob([workerCode], { type: 'application/javascript' });
+        const blob = new Blob([code], { type: 'application/javascript' });
         return new Worker(URL.createObjectURL(blob));
       }
 
-      // -----------------------------------------------------------------------
-      // 6. MIKROFON YAKALAMA (HAM MONO, SIFIR HOPARLOR CIKISI, AUDIOWORKLET + FALLBACK)
-      // -----------------------------------------------------------------------
-      const audioEngine = {
-        audioCtx: null,
-        mediaStream: null,
-        sourceNode: null,
-        workletNode: null,
-        scriptProcessor: null,
+      // =====================================================================
+      // 6. MIKROFON YAKALAMA (HAM MONO, SIFIR HOPARLOR CIKISI, WORKLET + FALLBACK)
+      // =====================================================================
+      const micCapture = {
+        ctx: null,
+        stream: null,
+        source: null,
+        worklet: null,
+        processor: null,
         silentGain: null,
         worker: null,
-        isRunning: false,
+        active: false,
 
-        ensureWorker() {
+        getWorker() {
           if (!this.worker) {
-            this.worker = createDspWorker();
-            this.worker.onmessage = (ev) => handleWorkerMessage(ev.data);
+            this.worker = buildDspWorker();
+            this.worker.onmessage = (ev) => onWorkerMsg(ev.data);
           }
           return this.worker;
         },
 
-        async startMicrophone() {
-          if (this.isRunning) return true;
-          hideAlert();
-
-          if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-            showAlert('Mikrofon erişimi için uygulamanın HTTPS üzerinden açılması gerekir.', 'error');
-            return false;
-          }
+        async start() {
+          if (this.active) return true;
+          clearNotification();
 
           if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-            showAlert('Bu tarayıcı mikrofon erişimini (getUserMedia) desteklemiyor.', 'error');
+            notifyUser('Bu tarayıcı veya önizleme çerçevesi mikrofon erişimini (getUserMedia) desteklemiyor. Kayıtlı sesleri 3. Dinle sekmesinden inceleyebilirsiniz.', 'warning');
             return false;
           }
 
-          const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContextCtor) {
-            showAlert('Bu cihazda Web Audio API desteklenmiyor.', 'error');
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) {
+            notifyUser('Bu cihazda AudioContext desteklenmiyor.', 'error');
             return false;
           }
 
           try {
             const stream = await navigator.mediaDevices.getUserMedia({
               audio: {
-                channelCount: 1,
                 echoCancellation: false,
                 noiseSuppression: false,
-                autoGainControl: false
+                autoGainControl: false,
+                channelCount: 1
               },
               video: false
             });
 
-            const audioTracks = stream.getAudioTracks();
-            if (!audioTracks || audioTracks.length === 0) {
+            const tracks = stream.getAudioTracks();
+            if (!tracks || tracks.length === 0) {
               stream.getTracks().forEach((t) => t.stop());
-              showAlert('Cihazda aktif bir mikrofon bulunamadı.', 'error');
+              notifyUser('Cihazda aktif mikrofon bulunamadı.', 'error');
               return false;
             }
 
-            const ctx = new AudioContextCtor();
+            const ctx = new AudioCtx();
             if (ctx.state === 'suspended') {
               await ctx.resume();
             }
 
             const source = ctx.createMediaStreamSource(stream);
-            // Sifir hoparlor cikisi icin kazanci 0 olan sessiz dugum
+            // Sifir hoparlor cikisi: kazanc 0 olan sessiz dugum (mikrofon/worklet cikisi hoparlore gitmez)
             const zeroGain = ctx.createGain();
             zeroGain.gain.value = 0;
             zeroGain.connect(ctx.destination);
 
-            const worker = this.ensureWorker();
-            let usedWorklet = false;
+            const worker = this.getWorker();
+            let workletOk = false;
 
             if (ctx.audioWorklet && typeof ctx.audioWorklet.addModule === 'function') {
               try {
-                const workletCode = `
-                  class RawCaptureProcessor extends AudioWorkletProcessor {
+                const pwCode = `
+                  class SesIziWorklet extends AudioWorkletProcessor {
                     process(inputs) {
-                      const input = inputs[0];
-                      if (input && input[0] && input[0].length > 0) {
-                        const copy = new Float32Array(input[0]);
+                      const ch = inputs[0] && inputs[0][0];
+                      if (ch && ch.length > 0) {
+                        const copy = new Float32Array(ch);
                         this.port.postMessage({ samples: copy, sampleRate: sampleRate }, [copy.buffer]);
                       }
                       return true;
                     }
                   }
-                  registerProcessor('raw-capture-processor', RawCaptureProcessor);
+                  registerProcessor('ses-izi-worklet', SesIziWorklet);
                 `;
-                const wBlob = new Blob([workletCode], { type: 'application/javascript' });
-                const wUrl = URL.createObjectURL(wBlob);
-                await ctx.audioWorklet.addModule(wUrl);
-                URL.revokeObjectURL(wUrl);
+                const pBlob = new Blob([pwCode], { type: 'application/javascript' });
+                const pUrl = URL.createObjectURL(pBlob);
+                await ctx.audioWorklet.addModule(pUrl);
+                URL.revokeObjectURL(pUrl);
 
-                const workletNode = new AudioWorkletNode(ctx, 'raw-capture-processor', {
+                const node = new AudioWorkletNode(ctx, 'ses-izi-worklet', {
                   numberOfInputs: 1,
                   numberOfOutputs: 1,
                   channelCount: 1
                 });
-                workletNode.port.onmessage = (event) => {
-                  const data = event.data;
-                  if (!data || !data.samples) return;
+                node.port.onmessage = (ev) => {
+                  const d = ev.data;
+                  if (!d || !d.samples) return;
                   worker.postMessage(
-                    { type: 'audio-chunk', samples: data.samples, sampleRate: data.sampleRate || ctx.sampleRate },
-                    [data.samples.buffer]
+                    { type: 'audio-in', samples: d.samples, sampleRate: d.sampleRate || ctx.sampleRate },
+                    [d.samples.buffer]
                   );
                 };
-                source.connect(workletNode);
-                workletNode.connect(zeroGain);
-                this.workletNode = workletNode;
-                usedWorklet = true;
+                source.connect(node);
+                node.connect(zeroGain);
+                this.worklet = node;
+                workletOk = true;
               } catch (_) {
-                usedWorklet = false;
+                workletOk = false;
               }
             }
 
-            if (!usedWorklet && typeof ctx.createScriptProcessor === 'function') {
-              const proc = ctx.createScriptProcessor(2048, 1, 1);
-              proc.onaudioprocess = (ev) => {
-                const inputBuf = ev.inputBuffer.getChannelData(0);
-                const copy = new Float32Array(inputBuf);
+            if (!workletOk && typeof ctx.createScriptProcessor === 'function') {
+              const sp = ctx.createScriptProcessor(2048, 1, 1);
+              sp.onaudioprocess = (ev) => {
+                const ch = ev.inputBuffer.getChannelData(0);
+                const copy = new Float32Array(ch);
                 worker.postMessage(
-                  { type: 'audio-chunk', samples: copy, sampleRate: ctx.sampleRate },
+                  { type: 'audio-in', samples: copy, sampleRate: ctx.sampleRate },
                   [copy.buffer]
                 );
               };
-              source.connect(proc);
-              proc.connect(zeroGain);
-              this.scriptProcessor = proc;
+              source.connect(sp);
+              sp.connect(zeroGain);
+              this.processor = sp;
             }
 
-            this.mediaStream = stream;
-            this.audioCtx = ctx;
-            this.sourceNode = source;
+            this.ctx = ctx;
+            this.stream = stream;
+            this.source = source;
             this.silentGain = zeroGain;
-            this.isRunning = true;
+            this.active = true;
             return true;
           } catch (err) {
-            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-              showAlert('Mikrofon izni reddedildi. Tarayıcı ayarlarından mikrofon iznine izin verin.', 'error');
-            } else if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
-              showAlert('Mikrofon bulunamadı. Cihazınızın mikrofon bağlantısını kontrol edin.', 'error');
+            const name = err && err.name ? err.name : '';
+            if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+              notifyUser('Mikrofon izni reddedildi veya bu önizleme alanında engellendi. Tarayıcı/sistem izinlerini kontrol edin.', 'warning');
+            } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+              notifyUser('Mikrofon aygıtı bulunamadı.', 'warning');
             } else {
-              showAlert('Mikrofon başlatılamadı: ' + (err && err.message ? err.message : 'Bilinmeyen hata'), 'error');
+              notifyUser('Mikrofon başlatılamadı: ' + (err && err.message ? err.message : 'Erişim hatası'), 'warning');
             }
-            await this.stopMicrophone();
+            await this.stop();
             return false;
           }
         },
 
-        async stopMicrophone() {
+        async stop() {
           if (this.worker) {
-            this.worker.postMessage({ type: 'set-mode', mode: 'idle', resetAccumulators: false });
+            try {
+              this.worker.postMessage({ type: 'set-mode', mode: 'idle', reset: false });
+            } catch (_) {}
           }
-          try {
-            if (this.workletNode) {
-              this.workletNode.disconnect();
-              this.workletNode.port.onmessage = null;
-            }
-          } catch (_) {}
-          try {
-            if (this.scriptProcessor) {
-              this.scriptProcessor.disconnect();
-              this.scriptProcessor.onaudioprocess = null;
-            }
-          } catch (_) {}
-          try {
-            if (this.sourceNode) this.sourceNode.disconnect();
-          } catch (_) {}
-          try {
-            if (this.silentGain) this.silentGain.disconnect();
-          } catch (_) {}
-          try {
-            if (this.mediaStream) {
-              this.mediaStream.getTracks().forEach((t) => t.stop());
-            }
-          } catch (_) {}
-          try {
-            if (this.audioCtx && this.audioCtx.state !== 'closed') {
-              await this.audioCtx.close();
-            }
-          } catch (_) {}
+          try { if (this.worklet) { this.worklet.disconnect(); this.worklet.port.onmessage = null; } } catch (_) {}
+          try { if (this.processor) { this.processor.disconnect(); this.processor.onaudioprocess = null; } } catch (_) {}
+          try { if (this.source) this.source.disconnect(); } catch (_) {}
+          try { if (this.silentGain) this.silentGain.disconnect(); } catch (_) {}
+          try { if (this.stream) this.stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+          try { if (this.ctx && this.ctx.state !== 'closed') await this.ctx.close(); } catch (_) {}
 
-          this.workletNode = null;
-          this.scriptProcessor = null;
-          this.sourceNode = null;
+          this.worklet = null;
+          this.processor = null;
+          this.source = null;
           this.silentGain = null;
-          this.mediaStream = null;
-          this.audioCtx = null;
-          this.isRunning = false;
+          this.stream = null;
+          this.ctx = null;
+          this.active = false;
         }
       };
 
-      // -----------------------------------------------------------------------
-      // 7. UYGULAMA DURUMU, YAZIYA DOKUM VE ARAYUZ YONETIMI
-      // -----------------------------------------------------------------------
-      const state = {
-        activeTab: 'tanit',
-        enrollView: 'home', // 'home' | 'auto' | 'manual'
+      // =====================================================================
+      // 7. UYGULAMA DURUMU, SES OYNATMA VE YAZIYA DOKUM
+      // =====================================================================
+      const appState = {
+        tab: 'tanit',
+        enrollMode: 'none', // 'none' | 'auto' | 'manual'
         speakers: [],
         recordings: [],
-        editingSpeakerId: null,
-        pendingDeleteSpeakerId: null,
-        isCapturing: false,
-        sessionSavedCount: 0,
-        activeAudioUrl: null
+        editingId: null,
+        confirmDeleteId: null,
+        capturing: false,
+        sessionCount: 0,
+        playCtx: null,
+        playSource: null,
+        playTimer: null,
+        playStartMs: 0,
+        playDurationSec: 0
       };
 
-      function getNextDefaultName(speakers) {
-        let idx = 1;
-        const used = new Set(speakers.map((s) => (s.name || '').trim().toLowerCase()));
-        while (used.has(`${idx}. kişi`)) {
-          idx++;
-        }
-        return `${idx}. kişi`;
-      }
-
-      function escapeHtml(str) {
+      function esc(str) {
         return String(str || '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
@@ -1692,206 +1614,209 @@
           .replace(/"/g, '&quot;');
       }
 
-      async function switchTab(tabName) {
-        if (state.isCapturing && tabName !== 'yakala') {
-          await stopLiveCapture();
+      function nextSpeakerName(list) {
+        let n = 1;
+        const taken = new Set((list || []).map((s) => String(s.name || '').trim().toLowerCase()));
+        while (taken.has(`${n}. kişi`)) n++;
+        return `${n}. kişi`;
+      }
+
+      async function selectTab(targetTab) {
+        if (appState.capturing && targetTab !== 'yakala') {
+          await stopCapture();
         }
-        if (state.enrollView !== 'home' && tabName !== 'tanit') {
-          await returnToTanitHome(false);
+        if (appState.enrollMode !== 'none' && targetTab !== 'tanit') {
+          await exitEnrollment(false);
         }
 
-        state.activeTab = tabName;
+        appState.tab = targetTab;
 
-        document.querySelectorAll('.step-tab').forEach((btn) => {
-          const isTarget = btn.dataset.step === tabName;
-          btn.className = isTarget
-            ? 'step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
-            : 'step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-surface-850 text-slate-300 border border-slate-800 hover:bg-surface-800';
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === targetTab;
+          btn.className = active
+            ? 'tab-btn py-2.5 px-2 rounded-2xl text-xs font-extrabold transition bg-[#38bdf8] text-slate-950 shadow-sm'
+            : 'tab-btn py-2.5 px-2 rounded-2xl text-xs font-bold transition bg-[#111827] text-slate-300 border border-slate-800 hover:border-slate-700';
         });
 
-        document.getElementById('panel-tanit').classList.toggle('hidden', tabName !== 'tanit');
-        document.getElementById('panel-yakala').classList.toggle('hidden', tabName !== 'yakala');
-        document.getElementById('panel-dinle').classList.toggle('hidden', tabName !== 'dinle');
+        const secTanit = document.getElementById('sectionTanit');
+        const secYakala = document.getElementById('sectionYakala');
+        const secDinle = document.getElementById('sectionDinle');
+        if (secTanit) secTanit.classList.toggle('hidden', targetTab !== 'tanit');
+        if (secYakala) secYakala.classList.toggle('hidden', targetTab !== 'yakala');
+        if (secDinle) secDinle.classList.toggle('hidden', targetTab !== 'dinle');
 
-        if (tabName === 'yakala') {
-          populateCaptureSpeakers();
-        } else if (tabName === 'dinle') {
-          populateListenFilter();
-          renderRecordingsGrouped();
+        if (targetTab === 'yakala') {
+          syncCaptureSpeakerSelect();
+        } else if (targetTab === 'dinle') {
+          syncListenFilterSelect();
+          renderRecordings();
         }
       }
 
       // --- 1. ADIM: TANIT ---
-      function setTanitSubView(view) {
-        state.enrollView = view;
-        document.getElementById('tanitHomeView').classList.toggle('hidden', view !== 'home');
-        document.getElementById('autoEnrollView').classList.toggle('hidden', view !== 'auto');
-        document.getElementById('manualEnrollView').classList.toggle('hidden', view !== 'manual');
+      function showEnrollPanel(mode) {
+        appState.enrollMode = mode;
+        document.getElementById('tanitStartView')?.classList.toggle('hidden', mode !== 'none');
+        document.getElementById('autoEnrollPanel')?.classList.toggle('hidden', mode !== 'auto');
+        document.getElementById('manualEnrollPanel')?.classList.toggle('hidden', mode !== 'manual');
       }
 
-      async function beginEnrollment(mode) {
-        if (state.isCapturing) {
-          await stopLiveCapture();
+      async function startEnrollment(mode) {
+        if (appState.capturing) await stopCapture();
+        const ready = await micCapture.start();
+        if (!ready) return;
+
+        await wakeLockCtrl.enable();
+        const namePreview = nextSpeakerName(appState.speakers);
+        const autoTitle = document.getElementById('autoProfileTitle');
+        const manualTitle = document.getElementById('manualProfileTitle');
+        if (autoTitle) autoTitle.textContent = namePreview;
+        if (manualTitle) manualTitle.textContent = namePreview;
+
+        const sec = mode === 'auto' ? 10.0 : 6.0;
+        showEnrollPanel(mode);
+        updateEnrollPanel(mode, { pct: 0, rms: 0, active: false, holding: false, f0: 0, sec: 0, totalSec: sec });
+
+        if (micCapture.worker) {
+          micCapture.worker.postMessage({ type: 'set-mode', mode, sec, reset: true });
         }
-        const ok = await audioEngine.startMicrophone();
-        if (!ok) return;
-
-        await wakeLockManager.acquire();
-        const nextName = getNextDefaultName(state.speakers);
-        document.getElementById('autoNextNamePreview').textContent = `Profil: ${nextName}`;
-        document.getElementById('manualNextNamePreview').textContent = `Profil: ${nextName}`;
-
-        const targetSec = mode === 'auto' ? 12.0 : 6.0;
-        setTanitSubView(mode);
-
-        updateEnrollmentUI(mode, {
-          progressPct: 0,
-          rms: 0,
-          isSpeech: false,
-          holding: false,
-          f0: 0,
-          cleanSec: 0,
-          targetSec
-        });
-
-        audioEngine.worker.postMessage({
-          type: 'set-mode',
-          mode: mode === 'auto' ? 'auto-enroll' : 'manual-enroll',
-          targetSec,
-          resetAccumulators: true
-        });
       }
 
-      async function returnToTanitHome(releaseWake = true) {
-        if (audioEngine.worker) {
-          audioEngine.worker.postMessage({ type: 'manual-hold', holding: false });
-          audioEngine.worker.postMessage({ type: 'set-mode', mode: 'idle', resetAccumulators: true });
+      async function exitEnrollment(releaseWake = true) {
+        if (micCapture.worker) {
+          try {
+            micCapture.worker.postMessage({ type: 'manual-hold', holding: false });
+            micCapture.worker.postMessage({ type: 'set-mode', mode: 'idle', reset: true });
+          } catch (_) {}
         }
-        await audioEngine.stopMicrophone();
-        if (releaseWake && !state.isCapturing) {
-          await wakeLockManager.release();
+        await micCapture.stop();
+        if (releaseWake && !appState.capturing) {
+          await wakeLockCtrl.disable();
         }
-        setTanitSubView('home');
+        showEnrollPanel('none');
       }
 
-      function resetCurrentEnrollment(mode) {
-        const targetSec = mode === 'auto' ? 12.0 : 6.0;
-        if (audioEngine.worker) {
-          audioEngine.worker.postMessage({
-            type: 'set-mode',
-            mode: mode === 'auto' ? 'auto-enroll' : 'manual-enroll',
-            targetSec,
-            resetAccumulators: true
-          });
+      function resetEnrollment(mode) {
+        const sec = mode === 'auto' ? 10.0 : 6.0;
+        if (micCapture.worker) {
+          micCapture.worker.postMessage({ type: 'set-mode', mode, sec, reset: true });
         }
-        updateEnrollmentUI(mode, {
-          progressPct: 0,
-          rms: 0,
-          isSpeech: false,
-          holding: false,
-          f0: 0,
-          cleanSec: 0,
-          targetSec
-        });
+        updateEnrollPanel(mode, { pct: 0, rms: 0, active: false, holding: false, f0: 0, sec: 0, totalSec: sec });
       }
 
-      function updateEnrollmentUI(mode, data) {
-        const pct = Math.max(0, Math.min(100, Number(data.progressPct) || 0));
-        const rms = Number(data.rms) || 0;
-        const levelPct = Math.min(100, Math.round(rms * 2800));
-        const cleanSec = Number(data.cleanSec || 0).toFixed(1);
-        const targetSec = Number(data.targetSec || (mode === 'auto' ? 12.0 : 6.0)).toFixed(1);
+      function updateEnrollPanel(mode, d) {
+        const pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
+        const rms = Number(d.rms) || 0;
+        const meterPct = Math.min(100, Math.round(rms * 3200));
+        const secStr = Number(d.sec || 0).toFixed(1);
+        const totalStr = Number(d.totalSec || (mode === 'auto' ? 10.0 : 6.0)).toFixed(1);
 
         if (mode === 'auto') {
-          document.getElementById('autoProgressPct').textContent = `${pct}%`;
-          document.getElementById('autoProgressBar').style.width = `${pct}%`;
-          document.getElementById('autoLevelBar').style.width = `${levelPct}%`;
-          document.getElementById('autoF0Readout').textContent = data.f0 > 0 ? `F0: ${Math.round(data.f0)} Hz` : 'F0: -- Hz';
-          document.getElementById('autoSampleSecReadout').textContent = `Temiz Veri: ${cleanSec} sn / ${targetSec} sn`;
+          const pLbl = document.getElementById('autoProgressLabel');
+          const pBar = document.getElementById('autoProgressFill');
+          const lBar = document.getElementById('autoLevelFill');
+          const f0Lbl = document.getElementById('autoPitchLabel');
+          const pill = document.getElementById('autoStatePill');
+          const msg = document.getElementById('autoDetailMsg');
 
-          const badge = document.getElementById('autoVadBadge');
-          const status = document.getElementById('autoStatusText');
-          if (data.isSpeech) {
-            badge.textContent = 'Ses Öğreniliyor';
-            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-            status.textContent = `Hedef konuşma algılandı; ses profili oluşturuluyor (${cleanSec} / ${targetSec} sn).`;
+          if (pLbl) pLbl.textContent = `${pct}%`;
+          if (pBar) pBar.style.width = `${pct}%`;
+          if (lBar) lBar.style.width = `${meterPct}%`;
+          if (f0Lbl) f0Lbl.textContent = d.f0 > 0 ? `F0: ${Math.round(d.f0)} Hz` : 'F0: -- Hz';
+
+          if (d.active) {
+            if (pill) {
+              pill.textContent = 'Öğreniliyor';
+              pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            }
+            if (msg) msg.textContent = `Konuşma profili işleniyor (${secStr} / ${totalStr} sn).`;
           } else {
-            badge.textContent = 'Dinleniyor';
-            badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
-            status.textContent = `Konuşma bekleniyor (Seviye: ${(rms * 100).toFixed(2)}%). Hedef kişinin konuşmasını sürdürün.`;
+            if (pill) {
+              pill.textContent = 'Dinleniyor';
+              pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0d1320] text-slate-300 border border-slate-700';
+            }
+            if (msg) msg.textContent = `Hedef kişinin konuşması bekleniyor (${secStr} / ${totalStr} sn).`;
           }
         } else if (mode === 'manual') {
-          document.getElementById('manualProgressPct').textContent = `${pct}%`;
-          document.getElementById('manualProgressBar').style.width = `${pct}%`;
-          document.getElementById('manualLevelBar').style.width = `${levelPct}%`;
-          document.getElementById('manualSampleSecReadout').textContent = `Temiz Veri: ${cleanSec} sn / ${targetSec} sn`;
+          const pLbl = document.getElementById('manualProgressLabel');
+          const pBar = document.getElementById('manualProgressFill');
+          const lBar = document.getElementById('manualLevelFill');
+          const sLbl = document.getElementById('manualSecLabel');
+          const pill = document.getElementById('manualHoldBadge');
+          const msg = document.getElementById('manualDetailMsg');
+          const holdBtn = document.getElementById('btnManualHoldYakala');
 
-          const holdBtn = document.getElementById('manualHoldButton');
-          const holdLabel = document.getElementById('manualHoldStateLabel');
-          const status = document.getElementById('manualStatusText');
+          if (pLbl) pLbl.textContent = `${pct}%`;
+          if (pBar) pBar.style.width = `${pct}%`;
+          if (lBar) lBar.style.width = `${meterPct}%`;
+          if (sLbl) sLbl.textContent = `${secStr} sn / ${totalStr} sn`;
 
-          if (data.holding) {
-            holdBtn.classList.add('pulse-ring-active');
-            holdLabel.textContent = data.isSpeech ? 'Basılı · Öğreniliyor' : 'Basılı · Ses Bekleniyor';
-            holdLabel.className = data.isSpeech ? 'text-xs font-bold text-emerald-400' : 'text-xs font-semibold text-amber-300';
-            status.innerHTML = data.isSpeech
-              ? `Ses örneği alınıyor! <strong>${cleanSec} / ${targetSec} sn</strong>`
-              : `Butona basılı; konuşma sesi bekleniyor (Seviye: ${(rms * 100).toFixed(2)}%).`;
+          if (holdBtn) {
+            holdBtn.classList.toggle('is-holding', Boolean(d.holding));
+          }
+
+          if (d.holding) {
+            if (pill) {
+              pill.textContent = d.active ? 'Basılı · Kaydediliyor' : 'Basılı · Ses Bekleniyor';
+              pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/40';
+            }
+            if (msg) msg.innerHTML = `Ses örneği toplanıyor: <strong>${secStr} / ${totalStr} sn</strong>`;
           } else {
-            holdBtn.classList.remove('pulse-ring-active');
-            holdLabel.textContent = 'Serbest (Basılı Değil)';
-            holdLabel.className = 'text-xs font-semibold text-slate-400';
-            status.innerHTML = `Hedef kişi konuştuğunda <strong>YAKALA</strong> butonuna basılı tutun.`;
+            if (pill) {
+              pill.textContent = 'Serbest';
+              pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0d1320] text-slate-300 border border-slate-700';
+            }
+            if (msg) msg.innerHTML = `Hedef kişi konuştuğunda <strong>Yakala</strong> butonuna basılı tutun.`;
           }
         }
       }
 
-      function renderSpeakersList() {
-        const container = document.getElementById('speakerListContainer');
-        const badge = document.getElementById('speakerCountBadge');
-        if (badge) badge.textContent = `${state.speakers.length} Kişi`;
-        if (!container) return;
+      function renderSpeakers() {
+        const listEl = document.getElementById('speakersList');
+        const badgeEl = document.getElementById('speakersBadge');
+        if (badgeEl) badgeEl.textContent = `${appState.speakers.length} Kişi`;
+        if (!listEl) return;
 
-        if (state.speakers.length === 0) {
-          container.innerHTML = `
-            <div class="rounded-2xl bg-surface-950/80 border border-dashed border-slate-800 p-4 text-center">
+        if (!appState.speakers.length) {
+          listEl.innerHTML = `
+            <div class="rounded-2xl bg-[#0d1320] border border-dashed border-slate-800 p-4 text-center">
               <p class="text-xs text-slate-400">Henüz kayıtlı kişi profili yok.</p>
-              <p class="text-[11px] text-slate-500 mt-1">Yukarıdaki Otomatik veya Manuel butonla ses tanıtın.</p>
+              <p class="text-[11px] text-slate-500 mt-1">Otomatik veya Manuel Ses Tanıma ile yeni profil oluşturun.</p>
             </div>
           `;
           return;
         }
 
-        container.innerHTML = state.speakers.map((sp) => {
-          const isEditing = state.editingSpeakerId === sp.id;
-          const isConfirmDel = state.pendingDeleteSpeakerId === sp.id;
-          const f0Text = sp.profile && sp.profile.f0Mean > 0 ? `${Math.round(sp.profile.f0Mean)} Hz` : 'Geniş';
-          const durText = sp.profile && sp.profile.durationSec ? `${sp.profile.durationSec} sn` : 'Hazır';
+        listEl.innerHTML = appState.speakers.map((sp) => {
+          const isEdit = appState.editingId === sp.id;
+          const isDel = appState.confirmDeleteId === sp.id;
+          const f0 = sp.profile && sp.profile.f0Mean > 0 ? `${Math.round(sp.profile.f0Mean)} Hz` : 'Geniş';
+          const dur = sp.profile && sp.profile.durationSec ? `${sp.profile.durationSec} sn` : 'Hazır';
 
           return `
-            <div class="rounded-2xl bg-surface-950 border border-slate-800/90 p-3 space-y-2.5">
+            <div class="rounded-2xl bg-[#0d1320] border border-slate-800/90 p-3 space-y-2">
               ${
-                isEditing
+                isEdit
                   ? `
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5">
                       <input
                         type="text"
-                        data-rename-input="${sp.id}"
-                        value="${escapeHtml(sp.name)}"
+                        data-edit-input="${esc(sp.id)}"
+                        value="${esc(sp.name)}"
                         maxlength="40"
-                        class="flex-1 rounded-xl bg-surface-900 border border-indigo-500 px-3 py-2 text-xs font-semibold text-white focus:outline-none"
+                        class="flex-1 min-w-0 rounded-xl bg-[#111827] border border-[#38bdf8] px-3 py-2 text-xs font-semibold text-white focus:outline-none"
                       />
                       <button
                         type="button"
-                        data-save-rename="${sp.id}"
-                        class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white"
+                        data-save-name="${esc(sp.id)}"
+                        class="px-3 py-2 rounded-xl text-xs font-extrabold bg-[#38bdf8] text-slate-950 hover:bg-sky-300 shrink-0"
                       >
                         Kaydet
                       </button>
                       <button
                         type="button"
-                        data-cancel-rename="${sp.id}"
-                        class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-surface-850 text-slate-300"
+                        data-cancel-name="${esc(sp.id)}"
+                        class="px-2.5 py-2 rounded-xl text-xs font-bold bg-[#111827] text-slate-300 border border-slate-700 shrink-0"
                       >
                         İptal
                       </button>
@@ -1900,31 +1825,31 @@
                   : `
                     <div class="flex items-center justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="text-sm font-bold text-white truncate">${escapeHtml(sp.name)}</div>
-                        <div class="text-[11px] text-slate-400">Temel Frekans: ${f0Text} · Profil: ${durText}</div>
+                        <div class="text-sm font-extrabold text-white truncate">${esc(sp.name)}</div>
+                        <div class="text-[11px] text-slate-400">F0: ${f0} · Süre: ${dur}</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          data-edit-speaker="${sp.id}"
-                          class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-surface-850 hover:bg-surface-800 text-slate-200 border border-slate-700/70"
+                          data-start-edit="${esc(sp.id)}"
+                          class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-[#111827] hover:bg-slate-800 text-slate-200 border border-slate-700/80"
                         >
-                          Adlandır
+                          Yeniden Adlandır
                         </button>
                         ${
-                          isConfirmDel
+                          isDel
                             ? `
                               <button
                                 type="button"
-                                data-confirm-delete="${sp.id}"
-                                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white"
+                                data-confirm-del="${esc(sp.id)}"
+                                class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-rose-600 hover:bg-rose-500 text-white"
                               >
-                                Silmeyi Onayla
+                                Emin Misin? Sil
                               </button>
                               <button
                                 type="button"
-                                data-cancel-delete="${sp.id}"
-                                class="px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-surface-850 text-slate-400"
+                                data-cancel-del="${esc(sp.id)}"
+                                class="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-[#111827] text-slate-400 border border-slate-700"
                               >
                                 Vazgeç
                               </button>
@@ -1932,8 +1857,8 @@
                             : `
                               <button
                                 type="button"
-                                data-ask-delete="${sp.id}"
-                                class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25"
+                                data-ask-del="${esc(sp.id)}"
+                                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30"
                               >
                                 Sil
                               </button>
@@ -1949,118 +1874,109 @@
       }
 
       // --- 2. ADIM: YAKALA ---
-      function populateCaptureSpeakers() {
-        const sel = document.getElementById('captureTargetSelect');
+      function syncCaptureSpeakerSelect() {
+        const sel = document.getElementById('captureSpeakerSelect');
         if (!sel) return;
         const prev = sel.value;
-        if (state.speakers.length === 0) {
-          sel.innerHTML = '<option value="">Önce 1. Tanıt sekmesinden kişi ekleyin</option>';
+        if (!appState.speakers.length) {
+          sel.innerHTML = '<option value="">Önce 1. Tanıt sekmesinden kişi tanıtın</option>';
           return;
         }
-        sel.innerHTML = state.speakers
-          .map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`)
+        sel.innerHTML = appState.speakers
+          .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`)
           .join('');
-        if (prev && state.speakers.some((s) => s.id === prev)) {
+        if (prev && appState.speakers.some((s) => s.id === prev)) {
           sel.value = prev;
         }
       }
 
-      async function startLiveCapture() {
-        const sel = document.getElementById('captureTargetSelect');
-        const speakerId = sel ? sel.value : '';
-        const unfiltered = Boolean(document.getElementById('unfilteredCaptureToggle')?.checked);
-        const speaker = state.speakers.find((s) => s.id === speakerId);
-        if (!speaker && !unfiltered) {
-          showAlert('Lütfen hedef kişi seçin veya "Tüm Konuşmayı Yakala (Filtresiz)" seçeneğini açın.', 'warning');
+      async function startCapture() {
+        const sel = document.getElementById('captureSpeakerSelect');
+        const spId = sel ? sel.value : '';
+        const captureAll = Boolean(document.getElementById('chkCaptureAll5m')?.checked);
+        const speaker = appState.speakers.find((s) => s.id === spId);
+
+        if (!speaker && !captureAll) {
+          notifyUser('Lütfen bir hedef kişi seçin veya "5m Tüm Konuşmayı Yakala" seçeneğini işaretleyin.', 'warning');
           return;
         }
 
-        const ok = await audioEngine.startMicrophone();
-        if (!ok) return;
+        const ready = await micCapture.start();
+        if (!ready) return;
 
-        await wakeLockManager.acquire();
-        state.isCapturing = true;
-        state.sessionSavedCount = 0;
-        document.getElementById('captureSavedCountLabel').textContent = 'Bu Oturumda Kaydedilen: 0 kesit';
+        await wakeLockCtrl.enable();
+        appState.capturing = true;
+        appState.sessionCount = 0;
+        const cntEl = document.getElementById('captureSessionCount');
+        if (cntEl) cntEl.textContent = 'Kaydedilen Kesit: 0';
 
-        const gainVal = Number(document.getElementById('farFieldGainRange')?.value) || 8.0;
-        audioEngine.worker.postMessage({ type: 'set-gain', gain: gainVal });
-        audioEngine.worker.postMessage({ type: 'set-unfiltered', enabled: unfiltered });
-        audioEngine.worker.postMessage({ type: 'set-profile', profile: speaker ? speaker.profile : null });
-        audioEngine.worker.postMessage({ type: 'set-mode', mode: 'capture', resetAccumulators: true });
+        const gainVal = Number(document.getElementById('farGainSlider')?.value) || 8.0;
+        micCapture.worker.postMessage({ type: 'set-gain', gain: gainVal });
+        micCapture.worker.postMessage({ type: 'set-capture-all', enabled: captureAll });
+        micCapture.worker.postMessage({ type: 'set-profile', profile: speaker ? speaker.profile : null });
+        micCapture.worker.postMessage({ type: 'set-mode', mode: 'capture', reset: true });
 
         const btn = document.getElementById('btnToggleCapture');
-        btn.textContent = 'Sessiz Yakalamayı Durdur';
-        btn.className = 'w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white shadow-lg shadow-rose-600/20 transition';
+        if (btn) {
+          btn.textContent = 'Yakalamayı Durdur';
+          btn.className = 'w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white transition';
+        }
         if (sel) sel.disabled = true;
       }
 
-        const ok = await audioEngine.startMicrophone();
-        if (!ok) return;
-
-        await wakeLockManager.acquire();
-        state.isCapturing = true;
-        state.sessionSavedCount = 0;
-        document.getElementById('captureSavedCountLabel').textContent = 'Bu Oturumda Kaydedilen: 0 kesit';
-
-        const btn = document.getElementById('btnToggleCapture');
-        btn.textContent = 'Sessiz Yakalamayı Durdur';
-        btn.className = 'w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white shadow-lg shadow-rose-600/20 transition';
-        if (sel) sel.disabled = true;
-
-        audioEngine.worker.postMessage({ type: 'set-profile', profile: speaker.profile });
-        audioEngine.worker.postMessage({ type: 'set-mode', mode: 'capture', resetAccumulators: true });
-      }
-
-      async function stopLiveCapture() {
-        state.isCapturing = false;
-        const sel = document.getElementById('captureTargetSelect');
+      async function stopCapture() {
+        appState.capturing = false;
+        const sel = document.getElementById('captureSpeakerSelect');
         if (sel) sel.disabled = false;
 
         const btn = document.getElementById('btnToggleCapture');
-        btn.textContent = 'Sessiz Yakalamayı Başlat';
-        btn.className = 'w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white shadow-lg shadow-emerald-600/20 transition';
-
-        if (audioEngine.worker) {
-          audioEngine.worker.postMessage({ type: 'set-mode', mode: 'idle', resetAccumulators: false });
-        }
-        await audioEngine.stopMicrophone();
-        if (state.enrollView === 'home') {
-          await wakeLockManager.release();
+        if (btn) {
+          btn.textContent = 'Yakalamayı Başlat';
+          btn.className = 'w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-[#38bdf8] hover:bg-sky-300 active:scale-[0.99] text-slate-950 shadow-md shadow-sky-500/15 transition';
         }
 
-        const badge = document.getElementById('captureMatchBadge');
-        badge.textContent = 'Durduruldu';
-        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300';
+        if (micCapture.worker) {
+          try {
+            micCapture.worker.postMessage({ type: 'set-mode', mode: 'idle', reset: false });
+          } catch (_) {}
+        }
+        await micCapture.stop();
+        if (appState.enrollMode === 'none') {
+          await wakeLockCtrl.disable();
+        }
+
+        const pill = document.getElementById('captureStatusPill');
+        if (pill) {
+          pill.textContent = 'Durduruldu';
+          pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-[#111827] text-slate-300 border border-slate-700';
+        }
       }
 
-      // --- YAZIYA DOKUM (SPEECH RECOGNITION / TRANSKRIPSIYON) ---
-      function transcribeBlob(blob, langCode) {
+      // --- YAZIYA DOKUM (SPEECH RECOGNITION) ---
+      function runSpeechRecognition(langCode) {
         return new Promise((resolve) => {
-          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-          if (!SpeechRec || !blob) {
-            resolve('');
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SR) {
+            resolve({ text: '', unsupported: true });
             return;
           }
           try {
-            const url = URL.createObjectURL(blob);
-            const rec = new SpeechRec();
+            const rec = new SR();
             rec.lang = langCode || 'tr-TR';
             rec.interimResults = false;
             rec.maxAlternatives = 1;
 
-            let transcriptText = '';
-            let settled = false;
+            let resultText = '';
+            let done = false;
             const finish = () => {
-              if (settled) return;
-              settled = true;
-              try { URL.revokeObjectURL(url); } catch (_) {}
-              resolve(transcriptText.trim());
+              if (done) return;
+              done = true;
+              resolve({ text: resultText.trim(), unsupported: false });
             };
 
-            rec.onresult = (event) => {
-              if (event.results && event.results[0] && event.results[0][0]) {
-                transcriptText = event.results[0][0].transcript || '';
+            rec.onresult = (ev) => {
+              if (ev.results && ev.results[0] && ev.results[0][0]) {
+                resultText = ev.results[0][0].transcript || '';
               }
             };
             rec.onerror = () => finish();
@@ -2069,202 +1985,267 @@
             rec.start();
             setTimeout(finish, 4500);
           } catch (_) {
-            resolve('');
+            resolve({ text: '', unsupported: true });
           }
         });
       }
 
-      async function handleRecordedSegment(samples16k, durationSec) {
-        const sel = document.getElementById('captureTargetSelect');
-        const speakerId = sel ? sel.value : '';
-        const unfiltered = Boolean(document.getElementById('unfilteredCaptureToggle')?.checked);
-        const speaker = state.speakers.find((s) => s.id === speakerId) || {
-          id: 'unfiltered_5m',
-          name: unfiltered ? '5m Filtresiz Kayıt' : 'Hedef Kişi'
+      async function handleCapturedSegment(samples16k, durationSec) {
+        const sel = document.getElementById('captureSpeakerSelect');
+        const spId = sel ? sel.value : '';
+        const captureAll = Boolean(document.getElementById('chkCaptureAll5m')?.checked);
+        const speaker = appState.speakers.find((s) => s.id === spId) || {
+          id: 'group_5m',
+          name: captureAll ? '5m Tüm Konuşma' : 'Hedef Kişi'
         };
 
-        const enhancedSamples = applySoftLimiterAndNormalize16k(samples16k);
-        const wavBlob = encodeWav16kMono(enhancedSamples, 16000);
-        const langCode = document.getElementById('captureLangSelect')?.value || 'tr-TR';
-
-        const recItem = {
-          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        const boosted = boostAndLimitSamples(samples16k);
+        const lang = document.getElementById('transcriptLangSelect')?.value || 'tr-TR';
+        const recObj = {
+          id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           speakerId: speaker.id,
           speakerName: speaker.name,
-          createdAt: Date.now(),
-          durationSec: durationSec || Number((enhancedSamples.length / 16000).toFixed(2)),
-          lang: langCode,
+          timestamp: Date.now(),
+          durationSec: durationSec || Number((boosted.length / 16000).toFixed(2)),
+          sampleRate: 16000,
+          samples: boosted,
           transcript: '',
-          audioBlob: wavBlob
+          lang
         };
 
-        await dbManager.putRecording(recItem);
-        state.recordings.unshift(recItem);
-        state.sessionSavedCount++;
-        document.getElementById('captureSavedCountLabel').textContent = `Bu Oturumda Kaydedilen: ${state.sessionSavedCount} kesit`;
+        try {
+          await storageDb.saveRecording(recObj);
+        } catch (_) {}
 
-        // Arka planda yazıya dokum dene
-        document.getElementById('liveTranscriptStatus').textContent = 'Yazıya dökülüyor...';
-        const text = await transcribeBlob(wavBlob, langCode);
-        document.getElementById('liveTranscriptStatus').textContent = 'Hazır';
+        appState.recordings.unshift(recObj);
+        appState.sessionCount++;
+        const cntEl = document.getElementById('captureSessionCount');
+        if (cntEl) cntEl.textContent = `Kaydedilen Kesit: ${appState.sessionCount}`;
 
-        if (text) {
-          recItem.transcript = text;
-          await dbManager.putRecording(recItem);
-        }
-
-        appendCaptureFeedItem(recItem);
-        if (state.activeTab === 'dinle') {
-          renderRecordingsGrouped();
+        appendLiveLog(recObj);
+        if (appState.tab === 'dinle') {
+          renderRecordings();
         }
       }
 
-      function appendCaptureFeedItem(rec) {
-        const feed = document.getElementById('captureFeedList');
-        if (!feed) return;
-        if (feed.querySelector('p')) {
-          feed.innerHTML = '';
-        }
-        const timeStr = new Date(rec.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const card = document.createElement('div');
-        card.className = 'rounded-2xl bg-surface-950 border border-slate-800/80 p-3 text-xs space-y-1';
-        card.innerHTML = `
+      function appendLiveLog(rec) {
+        const logEl = document.getElementById('liveCaptureLog');
+        if (!logEl) return;
+        if (logEl.querySelector('p')) logEl.innerHTML = '';
+
+        const timeTxt = new Date(rec.timestamp).toLocaleTimeString('tr-TR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        const item = document.createElement('div');
+        item.className = 'rounded-2xl bg-[#0d1320] border border-slate-800/80 p-3 text-xs space-y-1';
+        item.innerHTML = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span class="font-bold text-emerald-300">${escapeHtml(rec.speakerName)}</span>
-            <span>${rec.durationSec} sn · ${timeStr}</span>
+            <span class="font-extrabold text-[#38bdf8]">${esc(rec.speakerName)}</span>
+            <span>${rec.durationSec} sn · ${timeTxt}</span>
           </div>
-          <p class="text-slate-200 leading-relaxed">${rec.transcript ? escapeHtml(rec.transcript) : '<span class="text-slate-500 italic">Ses kesiti kaydedildi (3. Dinle sekmesinden dinleyebilir veya yazıya dökebilirsiniz).</span>'}</p>
+          <p class="text-slate-200">${rec.transcript ? esc(rec.transcript) : 'Kesit kaydedildi — 3. Dinle sekmesinden dinleyebilir veya metne çevirebilirsiniz.'}</p>
         `;
-        feed.prepend(card);
+        logEl.prepend(item);
       }
 
-      // --- 3. ADIM: DINLE ---
-      function populateListenFilter() {
-        const sel = document.getElementById('listenSpeakerFilter');
+      // --- 3. ADIM: DINLE VE WEB AUDIO OYNATMA ---
+      function syncListenFilterSelect() {
+        const sel = document.getElementById('listenFilterSelect');
         if (!sel) return;
-        const current = sel.value || 'all';
+        const cur = sel.value || 'all';
         sel.innerHTML = '<option value="all">Tüm Kişiler</option>' +
-          state.speakers.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
-        if (current === 'all' || state.speakers.some((s) => s.id === current)) {
-          sel.value = current;
+          appState.speakers.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+        if (cur === 'all' || appState.speakers.some((s) => s.id === cur)) {
+          sel.value = cur;
         } else {
           sel.value = 'all';
         }
       }
 
-      function playRecordingById(recId) {
-        const rec = state.recordings.find((r) => r.id === recId);
-        if (!rec || !rec.audioBlob) return;
+      function stopClipPlayback() {
+        if (appState.playTimer) {
+          clearInterval(appState.playTimer);
+          appState.playTimer = null;
+        }
+        try {
+          if (appState.playSource) {
+            appState.playSource.stop();
+            appState.playSource.disconnect();
+          }
+        } catch (_) {}
+        appState.playSource = null;
 
-        if (state.activeAudioUrl) {
-          try { URL.revokeObjectURL(state.activeAudioUrl); } catch (_) {}
-          state.activeAudioUrl = null;
+        try {
+          if (appState.playCtx && appState.playCtx.state !== 'closed') {
+            appState.playCtx.close();
+          }
+        } catch (_) {}
+        appState.playCtx = null;
+
+        const bar = document.getElementById('playbackProgressFill');
+        const tTxt = document.getElementById('playbackTimeText');
+        const sTxt = document.getElementById('playbackStateText');
+        if (bar) bar.style.width = '0%';
+        if (tTxt) tTxt.textContent = '0.0 sn / 0.0 sn';
+        if (sTxt) sTxt.textContent = 'Durduruldu';
+      }
+
+      async function playClip(recId) {
+        const rec = appState.recordings.find((r) => r.id === recId);
+        if (!rec || !rec.samples || rec.samples.length === 0) {
+          notifyUser('Oynatılacak ses verisi bulunamadı.', 'warning');
+          return;
         }
 
-        const url = URL.createObjectURL(rec.audioBlob);
-        state.activeAudioUrl = url;
+        stopClipPlayback();
 
-        const card = document.getElementById('activePlayerCard');
-        const title = document.getElementById('playerTitle');
-        const player = document.getElementById('recordingAudioPlayer');
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          notifyUser('Bu tarayıcıda Web Audio oynatma desteklenmiyor.', 'error');
+          return;
+        }
 
-        if (card) card.classList.remove('hidden');
-        if (title) title.textContent = `${rec.speakerName} (${rec.durationSec} sn)`;
-        if (player) {
-          player.src = url;
-          player.play().catch(() => {});
+        try {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') await ctx.resume();
+
+          const sr = Number(rec.sampleRate) || 16000;
+          const samples = rec.samples instanceof Float32Array ? rec.samples : new Float32Array(rec.samples);
+          const audioBuf = ctx.createBuffer(1, samples.length, sr);
+          audioBuf.copyToChannel(samples, 0);
+
+          const src = ctx.createBufferSource();
+          src.buffer = audioBuf;
+          src.connect(ctx.destination);
+
+          const dur = audioBuf.duration || Number(rec.durationSec) || 1;
+          appState.playCtx = ctx;
+          appState.playSource = src;
+          appState.playDurationSec = dur;
+          appState.playStartMs = performance.now();
+
+          const box = document.getElementById('playerBox');
+          const titleEl = document.getElementById('playerNowTitle');
+          const sTxt = document.getElementById('playbackStateText');
+          if (box) box.classList.remove('hidden');
+          if (titleEl) titleEl.textContent = `${rec.speakerName} (${dur.toFixed(1)} sn)`;
+          if (sTxt) sTxt.textContent = 'Oynatılıyor';
+
+          src.onended = () => {
+            stopClipPlayback();
+            const st = document.getElementById('playbackStateText');
+            if (st) st.textContent = 'Tamamlandı';
+          };
+
+          src.start();
+          appState.playTimer = setInterval(() => {
+            const elapsed = Math.min(dur, (performance.now() - appState.playStartMs) / 1000);
+            const pct = Math.min(100, (elapsed / Math.max(0.1, dur)) * 100);
+            const bar = document.getElementById('playbackProgressFill');
+            const tTxt = document.getElementById('playbackTimeText');
+            if (bar) bar.style.width = `${pct}%`;
+            if (tTxt) tTxt.textContent = `${elapsed.toFixed(1)} sn / ${dur.toFixed(1)} sn`;
+          }, 80);
+        } catch (err) {
+          notifyUser('Ses oynatılamadı: ' + (err && err.message ? err.message : 'Bilinmeyen hata'), 'error');
         }
       }
 
-      function stopAudioPlayback() {
-        const player = document.getElementById('recordingAudioPlayer');
-        const card = document.getElementById('activePlayerCard');
-        if (player) {
-          player.pause();
-          player.removeAttribute('src');
-        }
-        if (card) card.classList.add('hidden');
-        if (state.activeAudioUrl) {
-          try { URL.revokeObjectURL(state.activeAudioUrl); } catch (_) {}
-          state.activeAudioUrl = null;
-        }
-      }
+      function renderRecordings() {
+        const wrap = document.getElementById('groupedRecordingsList');
+        if (!wrap) return;
 
-      function renderRecordingsGrouped() {
-        const container = document.getElementById('recordingsGroupedContainer');
-        if (!container) return;
+        const filterId = document.getElementById('listenFilterSelect')?.value || 'all';
+        const list = filterId === 'all'
+          ? appState.recordings
+          : appState.recordings.filter((r) => r.speakerId === filterId);
 
-        const filterVal = document.getElementById('listenSpeakerFilter')?.value || 'all';
-        const filtered = filterVal === 'all'
-          ? state.recordings
-          : state.recordings.filter((r) => r.speakerId === filterVal);
-
-        if (!filtered || filtered.length === 0) {
-          container.innerHTML = `
-            <div class="rounded-3xl bg-surface-900 border border-slate-800/90 p-5 text-center space-y-1">
-              <p class="text-xs font-semibold text-slate-300">Kayıtlı ses kesiti bulunamadı</p>
-              <p class="text-[11px] text-slate-500">2. Yakala sekmesinden sessiz kayıt başlattığınızda kesitler burada listelenir.</p>
+        if (!list.length) {
+          wrap.innerHTML = `
+            <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-5 text-center space-y-1">
+              <p class="text-xs font-bold text-slate-300">Henüz kayıtlı ses kesiti yok</p>
+              <p class="text-[11px] text-slate-500">2. Yakala sekmesinden sessiz kayıt başlattığınızda kesitler burada kişiye göre listelenir.</p>
             </div>
           `;
           return;
         }
 
-        // Kisilere gore grupla
         const groups = new Map();
-        for (const r of filtered) {
-          const sp = state.speakers.find((s) => s.id === r.speakerId);
-          const groupTitle = sp ? sp.name : (r.speakerName || 'Bilinmeyen Kişi');
-          if (!groups.has(groupTitle)) groups.set(groupTitle, []);
-          groups.get(groupTitle).push(r);
+        for (const r of list) {
+          const sp = appState.speakers.find((s) => s.id === r.speakerId);
+          const groupName = sp ? sp.name : (r.speakerName || 'Bilinmeyen Kişi');
+          if (!groups.has(groupName)) groups.set(groupName, []);
+          groups.get(groupName).push(r);
         }
 
         let html = '';
         groups.forEach((items, personName) => {
           html += `
-            <div class="rounded-3xl bg-surface-900 border border-slate-800/90 p-4 space-y-2.5">
+            <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-2.5">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">${escapeHtml(personName)}</h3>
-                <span class="text-[11px] font-semibold text-slate-400">${items.length} Kayıt</span>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#38bdf8]">${esc(personName)}</h3>
+                <span class="text-[11px] font-bold text-slate-400">${items.length} Kayıt</span>
               </div>
               <div class="space-y-2">
                 ${items.map((rec) => {
-                  const dateLabel = new Date(rec.createdAt).toLocaleString('tr-TR', {
+                  const dt = new Date(rec.timestamp).toLocaleString('tr-TR', {
                     day: '2-digit',
                     month: '2-digit',
                     hour: '2-digit',
                     minute: '2-digit'
                   });
                   return `
-                    <div class="rounded-2xl bg-surface-950 border border-slate-800/80 p-3 space-y-2">
+                    <div class="rounded-2xl bg-[#0d1320] border border-slate-800/80 p-3 space-y-2">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] text-slate-400">${dateLabel} · <strong>${rec.durationSec} sn</strong></span>
-                        <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400">${dt} · <strong>${rec.durationSec} sn</strong></span>
+                        <div class="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
-                            data-play-rec="${rec.id}"
-                            class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white"
+                            data-play-clip="${esc(rec.id)}"
+                            class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-[#38bdf8] hover:bg-sky-300 text-slate-950"
                           >
                             ▶ Dinle
                           </button>
                           <button
                             type="button"
-                            data-transcribe-rec="${rec.id}"
-                            class="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-surface-850 hover:bg-surface-800 text-cyan-300 border border-slate-700/70"
+                            data-trans-clip="${esc(rec.id)}"
+                            class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#111827] hover:bg-slate-800 text-[#38bdf8] border border-slate-700/80"
                           >
                             Yazıya Dök
                           </button>
                           <button
                             type="button"
-                            data-delete-rec="${rec.id}"
-                            class="px-2 py-1 rounded-xl text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300"
+                            data-del-clip="${esc(rec.id)}"
+                            class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300"
                           >
                             Sil
                           </button>
                         </div>
                       </div>
-                      <p class="text-xs text-slate-200 leading-relaxed">
-                        ${rec.transcript ? escapeHtml(rec.transcript) : '<span class="text-slate-500 italic">Henüz yazıya dökülmedi.</span>'}
-                      </p>
+                      <textarea
+                        data-transcript-box="${esc(rec.id)}"
+                        rows="2"
+                        placeholder="Yazıya dökülen metin burada görünür veya düzenlenebilir..."
+                        class="w-full rounded-xl bg-[#111827] border border-slate-800 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-[#38bdf8]"
+                      >${esc(rec.transcript || '')}</textarea>
+                      <div class="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          data-copy-clip="${esc(rec.id)}"
+                          class="text-[11px] font-semibold text-slate-400 hover:text-white"
+                        >
+                          Kopyala
+                        </button>
+                        <button
+                          type="button"
+                          data-save-clip-text="${esc(rec.id)}"
+                          class="text-[11px] font-bold text-[#38bdf8] hover:underline"
+                        >
+                          Metni Kaydet
+                        </button>
+                      </div>
                     </div>
                   `;
                 }).join('')}
@@ -2273,273 +2254,369 @@
           `;
         });
 
-        container.innerHTML = html;
+        wrap.innerHTML = html;
       }
 
-      // -----------------------------------------------------------------------
-      // 8. WORKER MESAJ ISLEYICISI
-      // -----------------------------------------------------------------------
-      async function handleWorkerMessage(msg) {
+      // =====================================================================
+      // 8. WORKER MESAJLARI
+      // =====================================================================
+      async function onWorkerMsg(msg) {
         if (!msg || !msg.type) return;
 
-        if (msg.type === 'enroll-progress') {
-          updateEnrollmentUI(msg.mode, msg);
-        } else if (msg.type === 'enroll-complete') {
-          const nextName = getNextDefaultName(state.speakers);
-          const newSpeaker = {
+        if (msg.type === 'enroll-tick') {
+          updateEnrollPanel(msg.origin, msg);
+        } else if (msg.type === 'enroll-done') {
+          const name = nextSpeakerName(appState.speakers);
+          const sp = {
             id: 'spk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            name: nextName,
-            createdAt: Date.now(),
+            name,
+            timestamp: Date.now(),
             profile: msg.profile
           };
+          try {
+            await storageDb.saveSpeaker(sp);
+          } catch (_) {}
+          appState.speakers.push(sp);
+          renderSpeakers();
+          syncCaptureSpeakerSelect();
+          syncListenFilterSelect();
 
-          await dbManager.putSpeaker(newSpeaker);
-          state.speakers.push(newSpeaker);
-          renderSpeakersList();
-          populateCaptureSpeakers();
-          populateListenFilter();
+          const sel = document.getElementById('captureSpeakerSelect');
+          if (sel) sel.value = sp.id;
 
-          const sel = document.getElementById('captureTargetSelect');
-          if (sel) sel.value = newSpeaker.id;
-        } else if (msg.type === 'noise-calibrated') {
-          const nf = Number(msg.noiseFloorRms) || 0;
-          showAlert(`Ortam gürültüsü ölçüldü (Taban RMS: ${nf.toFixed(4)}). 5m eşikleri güncellendi.`, 'info');
-        } else if (msg.type === 'capture-status') {
-          const simPct = Math.round((Number(msg.similarity) || 0) * 100);
-          const rmsVal = Number(msg.rms) || 0;
-          const noiseVal = Number(msg.noiseFloorRms) || 0;
-          const snrVal = Number(msg.snr) || (rmsVal / Math.max(0.0002, noiseVal));
-          const dbVal = rmsVal > 1e-7 ? (20 * Math.log10(rmsVal)).toFixed(1) : '-∞';
-          const levelPct = Math.min(100, Math.round(rmsVal * 9000));
+          await exitEnrollment(false);
+          await selectTab('yakala');
+          notifyUser(`${name} profili oluşturuldu ve kaydedildi. Sessiz yakalamaya hazırsınız.`, 'info');
+        } else if (msg.type === 'calib-done') {
+          const nf = Number(msg.noiseFloor) || 0;
+          notifyUser(`Ortam gürültüsü kalibre edildi (Taban RMS: ${nf.toFixed(4)}).`, 'info');
+        } else if (msg.type === 'capture-tick') {
+          const simPct = Math.round((Number(msg.score) || 0) * 100);
+          const rms = Number(msg.rms) || 0;
+          const nf = Number(msg.noiseFloor) || 0;
+          const snr = Number(msg.snr) || (rms / Math.max(0.0002, nf));
+          const db = rms > 1e-7 ? (20 * Math.log10(rms)).toFixed(1) : '-∞';
+          const sigPct = Math.min(100, Math.round(rms * 9500));
 
-          document.getElementById('captureSimScore').textContent = `Benzerlik: ${simPct}%`;
-          document.getElementById('captureSimBar').style.width = `${simPct}%`;
-          document.getElementById('captureRmsReadout').textContent = `RMS: ${rmsVal.toFixed(4)} (${dbVal} dB)`;
-          document.getElementById('captureSnrReadout').textContent = `SNR: ${snrVal.toFixed(2)}x · Gürültü: ${noiseVal.toFixed(4)}`;
-          document.getElementById('captureVoiceLevelBar').style.width = `${levelPct}%`;
+          const simLbl = document.getElementById('captureSimilarityLabel');
+          const simBar = document.getElementById('captureSimBar');
+          const rmsDb = document.getElementById('captureRmsDbText');
+          const snrNoise = document.getElementById('captureSnrNoiseText');
+          const sigBar = document.getElementById('captureSignalBar');
+          const pill = document.getElementById('captureStatusPill');
 
-          const badge = document.getElementById('captureMatchBadge');
-          if (msg.matched) {
-            badge.textContent = msg.unfiltered ? '5m Filtresiz Yakalanıyor' : 'Hedef Kişi Yakalanıyor (~5m)';
-            badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-          } else if (msg.isSpeech) {
-            badge.textContent = 'Uzak Ses Algılandı (~5m)';
-            badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-          } else {
-            badge.textContent = 'Ortam Dinleniyor (5m)';
-            badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300';
+          if (simLbl) simLbl.textContent = `Benzerlik: ${simPct}%`;
+          if (simBar) simBar.style.width = `${simPct}%`;
+          if (rmsDb) rmsDb.textContent = `RMS: ${rms.toFixed(4)} (${db} dB)`;
+          if (snrNoise) snrNoise.textContent = `SNR: ${snr.toFixed(2)}x · Taban: ${nf.toFixed(4)}`;
+          if (sigBar) sigBar.style.width = `${sigPct}%`;
+
+          if (pill) {
+            if (msg.locked) {
+              pill.textContent = msg.captureAll5m ? '5m Yakalanıyor' : 'Hedef Kişi Yakalanıyor';
+              pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            } else if (msg.voiceActive) {
+              pill.textContent = 'Uzak Ses Algılandı';
+              pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+            } else {
+              pill.textContent = 'Ortam Dinleniyor';
+              pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-[#111827] text-slate-300 border border-slate-700';
+            }
           }
-        } else if (msg.type === 'recorded-segment') {
-          await handleRecordedSegment(msg.samples16k, msg.durationSec);
+        } else if (msg.type === 'segment-ready') {
+          await handleCapturedSegment(msg.samples16k, msg.durationSec);
         }
       }
 
-      // -----------------------------------------------------------------------
-      // 9. OLAY DINLEYICILERI VE BASLANGIC
-      // -----------------------------------------------------------------------
-      function bindEvents() {
-        document.getElementById('alertBannerClose')?.addEventListener('click', hideAlert);
+      // =====================================================================
+      // 9. OLAY DINLEYICILERI VE BASLATMA
+      // =====================================================================
+      function attachListeners() {
+        document.getElementById('btnCloseBanner')?.addEventListener('click', clearNotification);
 
-        document.querySelectorAll('.step-tab').forEach((btn) => {
-          btn.addEventListener('click', () => switchTab(btn.dataset.step));
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => selectTab(btn.dataset.tab));
         });
 
-        document.getElementById('wakeLockBtn')?.addEventListener('click', async () => {
-          if (wakeLockManager.sentinel && !wakeLockManager.sentinel.released) {
-            await wakeLockManager.release();
+        document.getElementById('btnWakeLock')?.addEventListener('click', async () => {
+          if (wakeLockCtrl.sentinel && !wakeLockCtrl.sentinel.released) {
+            await wakeLockCtrl.disable();
           } else {
-            await wakeLockManager.acquire();
+            await wakeLockCtrl.enable();
           }
         });
 
         document.addEventListener('visibilitychange', async () => {
-          if (document.visibilityState === 'visible' && wakeLockManager.desiredActive) {
-            await wakeLockManager.acquire();
+          if (document.visibilityState === 'visible' && wakeLockCtrl.activeWanted) {
+            await wakeLockCtrl.enable();
           }
         });
 
-        // 1. Adim butonlari
-        document.getElementById('btnStartAutoEnroll')?.addEventListener('click', () => beginEnrollment('auto'));
-        document.getElementById('btnStartManualEnroll')?.addEventListener('click', () => beginEnrollment('manual'));
+        // 1. Adim Tanit
+        document.getElementById('btnAutoEnrollStart')?.addEventListener('click', () => startEnrollment('auto'));
+        document.getElementById('btnManualEnrollStart')?.addEventListener('click', () => startEnrollment('manual'));
 
-        document.getElementById('btnAutoReset')?.addEventListener('click', () => resetCurrentEnrollment('auto'));
-        document.getElementById('btnAutoCancel')?.addEventListener('click', () => returnToTanitHome(true));
+        document.getElementById('btnAutoReset')?.addEventListener('click', () => resetEnrollment('auto'));
+        document.getElementById('btnAutoCancel')?.addEventListener('click', () => exitEnrollment(true));
 
-        document.getElementById('btnManualReset')?.addEventListener('click', () => resetCurrentEnrollment('manual'));
-        document.getElementById('btnManualCancel')?.addEventListener('click', () => returnToTanitHome(true));
+        document.getElementById('btnManualReset')?.addEventListener('click', () => resetEnrollment('manual'));
+        document.getElementById('btnManualCancel')?.addEventListener('click', () => exitEnrollment(true));
 
-        // Manuel buyuk dairesel buton (basili tutma)
-        const holdBtn = document.getElementById('manualHoldButton');
-        if (holdBtn) {
-          const setHold = (active) => {
-            if (state.enrollView !== 'manual') return;
-            if (audioEngine.worker) {
-              audioEngine.worker.postMessage({ type: 'manual-hold', holding: active });
+        // Manuel buyuk dairesel Yakala butonu (basili tutma)
+        const holdYakalaBtn = document.getElementById('btnManualHoldYakala');
+        if (holdYakalaBtn) {
+          const setPressed = (isDown) => {
+            if (appState.enrollMode !== 'manual') return;
+            holdYakalaBtn.classList.toggle('is-holding', isDown);
+            if (micCapture.worker) {
+              try {
+                micCapture.worker.postMessage({ type: 'manual-hold', holding: isDown });
+              } catch (_) {}
             }
           };
 
-          holdBtn.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            try { holdBtn.setPointerCapture(e.pointerId); } catch (_) {}
-            setHold(true);
+          holdYakalaBtn.addEventListener('pointerdown', (ev) => {
+            ev.preventDefault();
+            try { holdYakalaBtn.setPointerCapture(ev.pointerId); } catch (_) {}
+            setPressed(true);
           });
-          holdBtn.addEventListener('pointerup', (e) => {
-            e.preventDefault();
-            setHold(false);
+          holdYakalaBtn.addEventListener('pointerup', (ev) => {
+            ev.preventDefault();
+            setPressed(false);
           });
-          holdBtn.addEventListener('pointercancel', () => setHold(false));
-          holdBtn.addEventListener('lostpointercapture', () => setHold(false));
+          holdYakalaBtn.addEventListener('pointercancel', () => setPressed(false));
+          holdYakalaBtn.addEventListener('lostpointercapture', () => setPressed(false));
         }
 
-        // Kayitli kisi listesi (satir ici yeniden adlandirma ve 2 adimli silme)
-        document.getElementById('speakerListContainer')?.addEventListener('click', async (e) => {
-          const target = e.target.closest('button');
-          if (!target) return;
+        // Kayitli kisiler: satir ici yeniden adlandirma ve iki adimli silme
+        document.getElementById('speakersList')?.addEventListener('click', async (ev) => {
+          const btn = ev.target.closest('button');
+          if (!btn) return;
 
-          const editId = target.dataset.editSpeaker;
+          const editId = btn.dataset.startEdit;
           if (editId) {
-            state.editingSpeakerId = editId;
-            state.pendingDeleteSpeakerId = null;
-            renderSpeakersList();
+            appState.editingId = editId;
+            appState.confirmDeleteId = null;
+            renderSpeakers();
             return;
           }
 
-          const cancelEditId = target.dataset.cancelRename;
+          const cancelEditId = btn.dataset.cancelName;
           if (cancelEditId) {
-            state.editingSpeakerId = null;
-            renderSpeakersList();
+            appState.editingId = null;
+            renderSpeakers();
             return;
           }
 
-          const saveEditId = target.dataset.saveRename;
+          const saveEditId = btn.dataset.saveName;
           if (saveEditId) {
-            const input = document.querySelector(`input[data-rename-input="${saveEditId}"]`);
-            const newName = (input?.value || '').trim();
-            if (!newName) {
-              showAlert('Kişi adı boş bırakılamaz.', 'warning');
+            const inp = document.querySelector(`input[data-edit-input="${saveEditId}"]`);
+            const nextVal = String(inp && inp.value ? inp.value : '').trim();
+            if (!nextVal) {
+              notifyUser('Kişi adı boş olamaz.', 'warning');
               return;
             }
-            const sp = state.speakers.find((s) => s.id === saveEditId);
+            const sp = appState.speakers.find((s) => s.id === saveEditId);
             if (sp) {
-              sp.name = newName;
-              await dbManager.putSpeaker(sp);
-              state.recordings.forEach((r) => {
-                if (r.speakerId === sp.id) r.speakerName = newName;
+              sp.name = nextVal;
+              try { await storageDb.saveSpeaker(sp); } catch (_) {}
+              appState.recordings.forEach((r) => {
+                if (r.speakerId === sp.id) r.speakerName = nextVal;
               });
             }
-            state.editingSpeakerId = null;
-        // 2. Adim yakala ve 5m uzak ses kontrolleri
-        const gainSlider = document.getElementById('farFieldGainRange');
-        const gainLabel = document.getElementById('farFieldGainValue');
-        gainSlider?.addEventListener('input', () => {
-          const g = Number(gainSlider.value) || 8.0;
-          if (gainLabel) gainLabel.textContent = `${g.toFixed(1)}x`;
-          if (audioEngine.worker) {
-            audioEngine.worker.postMessage({ type: 'set-gain', gain: g });
+            appState.editingId = null;
+            renderSpeakers();
+            syncCaptureSpeakerSelect();
+            syncListenFilterSelect();
+            return;
+          }
+
+          const askDelId = btn.dataset.askDel;
+          if (askDelId) {
+            appState.confirmDeleteId = askDelId;
+            appState.editingId = null;
+            renderSpeakers();
+            return;
+          }
+
+          const cancelDelId = btn.dataset.cancelDel;
+          if (cancelDelId) {
+            appState.confirmDeleteId = null;
+            renderSpeakers();
+            return;
+          }
+
+          const confirmDelId = btn.dataset.confirmDel;
+          if (confirmDelId) {
+            try { await storageDb.removeSpeakerAndClips(confirmDelId); } catch (_) {}
+            appState.speakers = appState.speakers.filter((s) => s.id !== confirmDelId);
+            appState.recordings = appState.recordings.filter((r) => r.speakerId !== confirmDelId);
+            appState.confirmDeleteId = null;
+            renderSpeakers();
+            syncCaptureSpeakerSelect();
+            syncListenFilterSelect();
+            renderRecordings();
           }
         });
 
-        document.getElementById('unfilteredCaptureToggle')?.addEventListener('change', (e) => {
-          const enabled = Boolean(e.target.checked);
-          if (audioEngine.worker) {
-            audioEngine.worker.postMessage({ type: 'set-unfiltered', enabled });
+        // 2. Adim Yakala ve 5m kontrolleri
+        const gainSlider = document.getElementById('farGainSlider');
+        const gainLabel = document.getElementById('farGainValue');
+        gainSlider?.addEventListener('input', () => {
+          const val = Number(gainSlider.value) || 8.0;
+          if (gainLabel) gainLabel.textContent = `${val.toFixed(1)}x`;
+          if (micCapture.worker) {
+            try { micCapture.worker.postMessage({ type: 'set-gain', gain: val }); } catch (_) {}
+          }
+        });
+
+        document.getElementById('chkCaptureAll5m')?.addEventListener('change', (ev) => {
+          const enabled = Boolean(ev.target && ev.target.checked);
+          if (micCapture.worker) {
+            try { micCapture.worker.postMessage({ type: 'set-capture-all', enabled }); } catch (_) {}
           }
         });
 
         document.getElementById('btnCalibrateNoise')?.addEventListener('click', async () => {
-          const startedNow = !audioEngine.isRunning;
-          if (startedNow) {
-            const ok = await audioEngine.startMicrophone();
+          const startedTemp = !micCapture.active;
+          if (startedTemp) {
+            const ok = await micCapture.start();
             if (!ok) return;
           }
-          const g = Number(document.getElementById('farFieldGainRange')?.value) || 8.0;
-          audioEngine.worker.postMessage({ type: 'set-gain', gain: g });
-          audioEngine.worker.postMessage({ type: 'calibrate-noise' });
-          showAlert('1 saniye boyunca ortam gürültüsü ölçülüyor...', 'info');
-          if (startedNow) {
+          const g = Number(document.getElementById('farGainSlider')?.value) || 8.0;
+          micCapture.worker.postMessage({ type: 'set-gain', gain: g });
+          micCapture.worker.postMessage({ type: 'calibrate-noise' });
+          notifyUser('1 saniye boyunca ortam gürültü tabanı ölçülüyor...', 'info');
+          if (startedTemp) {
             setTimeout(async () => {
-              if (!state.isCapturing && state.enrollView === 'home') {
-                await audioEngine.stopMicrophone();
+              if (!appState.capturing && appState.enrollMode === 'none') {
+                await micCapture.stop();
               }
             }, 1150);
           }
         });
 
         document.getElementById('btnToggleCapture')?.addEventListener('click', async () => {
-          if (state.isCapturing) {
-            await stopLiveCapture();
+          if (appState.capturing) {
+            await stopCapture();
           } else {
-            await startLiveCapture();
+            await startCapture();
           }
         });
 
-        // 3. Adim dinle islemleri
-        document.getElementById('listenSpeakerFilter')?.addEventListener('change', () => {
-          renderRecordingsGrouped();
+        // 3. Adim Dinle ve Yazıya Dokum
+        document.getElementById('listenFilterSelect')?.addEventListener('change', renderRecordings);
+        document.getElementById('btnStopPlayback')?.addEventListener('click', stopClipPlayback);
+
+        document.getElementById('btnDeleteAllRecordings')?.addEventListener('click', async () => {
+          stopClipPlayback();
+          try { await storageDb.clearRecordings(); } catch (_) {}
+          appState.recordings = [];
+          renderRecordings();
         });
 
-        document.getElementById('btnStopAudio')?.addEventListener('click', stopAudioPlayback);
-
-        document.getElementById('btnClearAllRecordings')?.addEventListener('click', async () => {
-          stopAudioPlayback();
-          await dbManager.clearAllRecordings();
-          state.recordings = [];
-          renderRecordingsGrouped();
-        });
-
-        document.getElementById('recordingsGroupedContainer')?.addEventListener('click', async (e) => {
-          const btn = e.target.closest('button');
+        document.getElementById('groupedRecordingsList')?.addEventListener('click', async (ev) => {
+          const btn = ev.target.closest('button');
           if (!btn) return;
 
-          const playId = btn.dataset.playRec;
+          const playId = btn.dataset.playClip;
           if (playId) {
-            playRecordingById(playId);
+            await playClip(playId);
             return;
           }
 
-          const delId = btn.dataset.deleteRec;
+          const delId = btn.dataset.delClip;
           if (delId) {
-            stopAudioPlayback();
-            await dbManager.deleteRecording(delId);
-            state.recordings = state.recordings.filter((r) => r.id !== delId);
-            renderRecordingsGrouped();
+            stopClipPlayback();
+            try { await storageDb.removeRecording(delId); } catch (_) {}
+            appState.recordings = appState.recordings.filter((r) => r.id !== delId);
+            renderRecordings();
             return;
           }
 
-          const trId = btn.dataset.transcribeRec;
-          if (trId) {
-            const rec = state.recordings.find((r) => r.id === trId);
+          const transId = btn.dataset.transClip;
+          if (transId) {
+            const rec = appState.recordings.find((r) => r.id === transId);
             if (!rec) return;
-            btn.textContent = 'Çevriliyor...';
+            const langCode = document.getElementById('transcriptLangSelect')?.value || rec.lang || 'tr-TR';
+            btn.textContent = 'Dinleniyor...';
             btn.disabled = true;
-            const langCode = document.getElementById('captureLangSelect')?.value || rec.lang || 'tr-TR';
-            const text = await transcribeBlob(rec.audioBlob, langCode);
-            rec.transcript = text || 'Konuşma metni algılanamadı veya tarayıcı çevrimdışı modda.';
-            await dbManager.putRecording(rec);
-            renderRecordingsGrouped();
+            notifyUser('Tarayıcı konuşma tanıma başlatıldı; cümleyi mikrofona veya hoparlörden net duyulacak şekilde söyleyin.', 'info');
+
+            const res = await runSpeechRecognition(langCode);
+            btn.textContent = 'Yazıya Dök';
+            btn.disabled = false;
+
+            if (res.unsupported) {
+              notifyUser('Bu tarayıcı veya önizleme çerçevesi SpeechRecognition API desteklemiyor; metin alanına elle yazıp kaydedebilirsiniz.', 'warning');
+              return;
+            }
+            if (res.text) {
+              rec.transcript = res.text;
+              rec.lang = langCode;
+              try { await storageDb.saveRecording(rec); } catch (_) {}
+              renderRecordings();
+            } else {
+              notifyUser('Konuşma metni algılanamadı. Tekrar deneyebilir veya kutuya doğrudan yazabilirsiniz.', 'warning');
+            }
+            return;
+          }
+
+          const saveId = btn.dataset.saveClipText;
+          if (saveId) {
+            const rec = appState.recordings.find((r) => r.id === saveId);
+            const ta = document.querySelector(`textarea[data-transcript-box="${saveId}"]`);
+            if (rec && ta) {
+              rec.transcript = String(ta.value || '').trim();
+              try { await storageDb.saveRecording(rec); } catch (_) {}
+              notifyUser('Yazıya döküm metni kaydedildi.', 'info');
+            }
+            return;
+          }
+
+          const copyId = btn.dataset.copyClip;
+          if (copyId) {
+            const ta = document.querySelector(`textarea[data-transcript-box="${copyId}"]`);
+            const txt = ta ? ta.value : '';
+            if (!txt) return;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(txt);
+              } else {
+                ta.select();
+                document.execCommand('copy');
+              }
+              notifyUser('Metin panoya kopyalandı.', 'info');
+            } catch (_) {
+              notifyUser('Kopyalama işlemi başarısız oldu.', 'warning');
+            }
           }
         });
       }
 
-      async function initApp() {
-        setupManifest();
-        setupServiceWorker();
-        bindEvents();
+      async function bootApp() {
+        initPwaAssets();
+        attachListeners();
 
         try {
-          state.speakers = await dbManager.getAllSpeakers();
-          state.recordings = await dbManager.getAllRecordings();
-        } catch (err) {
-          showAlert('Yerel veritabanı (IndexedDB) başlatılamadı.', 'warning');
+          appState.speakers = await storageDb.listSpeakers();
+          appState.recordings = await storageDb.listRecordings();
+        } catch (_) {
+          appState.speakers = [];
+          appState.recordings = [];
         }
 
-        renderSpeakersList();
-        populateCaptureSpeakers();
-        populateListenFilter();
-        renderRecordingsGrouped();
+        renderSpeakers();
+        syncCaptureSpeakerSelect();
+        syncListenFilterSelect();
+        renderRecordings();
       }
 
-      window.addEventListener('DOMContentLoaded', initApp);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootApp);
+      } else {
+        bootApp();
+      }
     })();
   </script>
 </body>
