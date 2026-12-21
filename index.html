@@ -218,13 +218,13 @@
           <div class="rounded-2xl bg-[#0d1320] border border-slate-800/90 p-3.5 space-y-3">
             <div class="flex items-center justify-between">
               <label for="farGainSlider" class="text-xs font-bold text-slate-200">Uzak Ses Kazancı</label>
-              <span id="farGainValue" class="text-xs font-mono font-extrabold text-[#38bdf8]">8.0x</span>
+              <span id="farGainValue" class="text-xs font-mono font-extrabold text-[#38bdf8]">3.0x</span>
             </div>
-            <input id="farGainSlider" type="range" min="1" max="12" step="0.5" value="8" class="w-full accent-[#38bdf8] cursor-pointer" />
+            <input id="farGainSlider" type="range" min="1" max="8" step="0.5" value="3" class="w-full accent-[#38bdf8] cursor-pointer" />
             <div class="flex items-center justify-between text-[10px] text-slate-400">
               <span>1.0x</span>
-              <span>8.0x (~5m)</span>
-              <span>12.0x</span>
+              <span>3.0x (~5m)</span>
+              <span>8.0x</span>
             </div>
             <label for="chkCaptureAll5m" class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/80 cursor-pointer">
               <div class="min-w-0">
@@ -506,28 +506,68 @@
         }
       };
 
-      function boostAndLimitSamples(rawSamples) {
+      // ============================================================
+      // KAYIT SONRASI TEMIZLIK — Daha once 3 katmanli tanh bozulmasi vardi.
+      // Simdi sadece:
+      //   1) DC offset temizligi (ortalama cikar)
+      //   2) Yumusak peak normalizasyonu (max 0.85'e kadar)
+      //   3) Cok dusuk sinyallerde kontrollu gain (max 2.2x)
+      //   4) Yumusak limiter sadece tepe varsa (tanh degil, linear soft clip)
+      // ============================================================
+      function processRecordedSamples(rawSamples) {
         if (!rawSamples || rawSamples.length === 0) return new Float32Array(0);
         const len = rawSamples.length;
         const buf = new Float32Array(len);
-        for (let i = 0; i < len; i++) buf[i] = Math.tanh(rawSamples[i] * 7.5);
-        let sumSq = 0, peak = 0;
+
+        // 1) DC offset temizligi
+        let mean = 0;
+        for (let i = 0; i < len; i++) mean += rawSamples[i];
+        mean /= Math.max(1, len);
+
+        // 2) Olcum: peak ve rms (DC'siz)
+        let peak = 0;
+        let sumSq = 0;
         for (let i = 0; i < len; i++) {
-          const v = buf[i]; sumSq += v * v;
-          const absV = Math.abs(v); if (absV > peak) peak = absV;
+          const v = rawSamples[i] - mean;
+          buf[i] = v;
+          const a = Math.abs(v);
+          if (a > peak) peak = a;
+          sumSq += v * v;
         }
         const rms = Math.sqrt(sumSq / Math.max(1, len));
-        const targetRms = 0.16;
-        if (rms > 0.001 && rms < targetRms) {
-          const gain = Math.min(5.0, targetRms / rms);
-          for (let i = 0; i < len; i++) buf[i] = Math.tanh(buf[i] * gain);
+
+        // 3) Kontrollu gain: sadece cok dusuk sinyallerde, max 2.2x
+        //    Amac: uzak sesleri duyulabilir yapmak, ama zaten yuksek sinyale DOKUNMA
+        if (rms > 0.0001 && peak < 0.5) {
+          const targetPeak = 0.55;
+          let gain = targetPeak / Math.max(peak, 0.0001);
+          // sinirla
+          if (gain > 2.2) gain = 2.2;
+          if (gain > 0.2) {
+            for (let i = 0; i < len; i++) buf[i] *= gain;
+          }
         }
-        peak = 0;
-        for (let i = 0; i < len; i++) { const absV = Math.abs(buf[i]); if (absV > peak) peak = absV; }
-        if (peak > 0.002 && peak < 0.92) {
-          const normScale = Math.min(3.5, 0.92 / peak);
-          for (let i = 0; i < len; i++) buf[i] = Math.max(-0.98, Math.min(0.98, buf[i] * normScale));
+
+        // 4) Yumusak limiter — sadece 0.85'i gecen tepeler icin (soft knee)
+        const softCeil = 0.88;
+        const kneeStart = 0.70;
+        for (let i = 0; i < len; i++) {
+          const v = buf[i];
+          const a = Math.abs(v);
+          if (a > kneeStart) {
+            const over = a - kneeStart;
+            const maxOver = softCeil - kneeStart;
+            const compressed = kneeStart + maxOver * Math.tanh(over / maxOver);
+            buf[i] = (v < 0 ? -1 : 1) * compressed;
+          }
         }
+
+        // 5) Guvenlik: NaN/Inf temizligi
+        for (let i = 0; i < len; i++) {
+          const v = buf[i];
+          if (!Number.isFinite(v)) buf[i] = 0;
+        }
+
         return buf;
       }
 
@@ -544,7 +584,7 @@
           let mode = 'idle';
           let manualPressed = false;
           let targetProfile = null;
-          let farGain = 8.0;
+          let farGain = 3.0;   // AZALTILDI: 8.0 -> 3.0 (asiri bozulmayi onler)
           let captureAll5m = false;
 
           const dt = 1 / SR;
@@ -600,23 +640,18 @@
           const exitThreshold = 0.21;
           const RELEASE_HOLD_HOPS = 56;
 
+          // Segment tamponu — RAW (filtrelenmemis) orijinal 16k ornekleri tutar
+          // Cikti: segment-ready mesaji HAM veri gonderir, boylece bozulma minimum olur
+          let segChunksRaw = [];
           let segChunks = [];
           let segVoiceHops = 0;
           let segGapHops = 0;
           const MAX_GAP_HOPS = Math.round(0.90 * (SR / HOP_LEN));
           const MIN_VOICE_HOPS = Math.round(0.20 * (SR / HOP_LEN));
 
-          // === MANUEL MOD ~1m YAKIN SES ESIKLERI ===
-          // 1 metre mesafeden normal tonda konuşma: RMS ~ 0.02-0.08 aralığında
-          // Mikrofon taban gürültüsü: RMS ~ 0.0003-0.002 aralığında
-          // Bu yüzden 1m için:
-          //   - minRmsManual = 0.012 (mikrofon gürültüsünün çok üstünde, 1m konuşma seviyesi)
-          //   - minSnrManual = 3.0 (gürültünün en az 3 katı)
-          //   - Ayrıca "çok yüksek ses" değil, sadece yakın konuşma seviyesi
-          // Uzak (~5m) sesler bu eşiğin altında kalır, manuel modda ilerleme olmaz.
           const MIN_RMS_MANUAL = 0.012;
           const MIN_SNR_MANUAL = 3.0;
-          const MIN_RMS_MANUAL_HARD = 0.008; // kesin taban: bunun altında asla ilerleme yok
+          const MIN_RMS_MANUAL_HARD = 0.008;
 
           function resetAcc() {
             accFrames = 0;
@@ -734,16 +769,24 @@
             manualPressed = false;
           }
 
+          // ============================================================
+          // Segment gonderimi — HAM 16k ornekleri gonder
+          // (filtrelenmis/amplifikasyonlu degil, orijinal kayit)
+          // Boylece kirilma/cizirti olmaz; sonradan JS tarafinda temizlenir.
+          // ============================================================
           function flushSegment() {
-            if (segVoiceHops >= MIN_VOICE_HOPS && segChunks.length > 0) {
+            if (segVoiceHops >= MIN_VOICE_HOPS && segChunksRaw.length > 0) {
               let total = 0;
-              for (let i = 0; i < segChunks.length; i++) total += segChunks[i].length;
+              for (let i = 0; i < segChunksRaw.length; i++) total += segChunksRaw[i].length;
               const merged = new Float32Array(total);
               let off = 0;
-              for (let i = 0; i < segChunks.length; i++) { merged.set(segChunks[i], off); off += segChunks[i].length; }
+              for (let i = 0; i < segChunksRaw.length; i++) { merged.set(segChunksRaw[i], off); off += segChunksRaw[i].length; }
               self.postMessage({ type: 'segment-ready', samples16k: merged, durationSec: Number((merged.length / SR).toFixed(2)) }, [merged.buffer]);
             }
-            segChunks = []; segVoiceHops = 0; segGapHops = 0;
+            segChunksRaw = [];
+            segChunks = [];
+            segVoiceHops = 0;
+            segGapHops = 0;
           }
 
           function canPost(forcePct) {
@@ -754,19 +797,32 @@
 
           function runDsp16k(chunk16k) {
             if (!chunk16k || chunk16k.length === 0) return;
-            const effGain = mode === 'manual' ? Math.max(4.0, farGain) : farGain;
-            const filtered = new Float32Array(chunk16k.length);
+
+            // DSP icin filtrelenmis kopya (MFCC hesabi icin)
+            // Ama yakalama tamponuna HAM veri koyacagiz — kalite icin.
+            const effGain = farGain;
+            const dspFiltered = new Float32Array(chunk16k.length);
             for (let i = 0; i < chunk16k.length; i++) {
               const amp = Math.max(-1, Math.min(1, chunk16k[i] * effGain));
-              filtered[i] = filterSample(amp);
+              dspFiltered[i] = filterSample(amp);
             }
-            const combined = new Float32Array(sampleCarry.length + filtered.length);
-            combined.set(sampleCarry, 0);
-            combined.set(filtered, sampleCarry.length);
 
-            let idx = 0;
-            while (idx + FRAME_LEN <= combined.length) {
-              const frame = combined.subarray(idx, idx + FRAME_LEN);
+            const combinedDsp = new Float32Array(sampleCarry.length + dspFiltered.length);
+            combinedDsp.set(sampleCarry, 0);
+            combinedDsp.set(dspFiltered, sampleCarry.length);
+
+            // HAM veri tamponu (kayit icin)
+            const combinedRaw = new Float32Array(sampleCarryRaw.length + chunk16k.length);
+            combinedRaw.set(sampleCarryRaw, 0);
+            combinedRaw.set(chunk16k, sampleCarryRaw.length);
+
+            let idxDsp = 0;
+            let idxRaw = 0;
+            const rawStep = HOP_LEN; // ayni hop
+
+            while (idxDsp + FRAME_LEN <= combinedDsp.length && idxRaw + FRAME_LEN <= combinedRaw.length) {
+              const frame = combinedDsp.subarray(idxDsp, idxDsp + FRAME_LEN);
+              const rawFrame = combinedRaw.subarray(idxRaw, idxRaw + FRAME_LEN);
               const rms = calcRms(frame);
 
               if (calibRemaining > 0) {
@@ -780,20 +836,13 @@
 
               const snr = rms / Math.max(0.0002, noiseFloor);
 
-              // --- MOD BAZLI ESIKLER ---
               let minRms, minSnr;
               if (mode === 'manual') {
-                // ~1m yakın konuşma: YÜKSEK eşik
-                minRms = MIN_RMS_MANUAL;
-                minSnr = MIN_SNR_MANUAL;
+                minRms = MIN_RMS_MANUAL; minSnr = MIN_SNR_MANUAL;
               } else if (mode === 'capture') {
-                // ~5m uzak ses: düşük eşik (uzak sesleri yakalamak için)
-                minRms = 0.0005;
-                minSnr = 1.15;
+                minRms = 0.0005; minSnr = 1.15;
               } else {
-                // Otomatik tanıma: orta eşik
-                minRms = 0.0010;
-                minSnr = 1.25;
+                minRms = 0.0010; minSnr = 1.25;
               }
 
               const isAbove = rms >= minRms && snr >= minSnr;
@@ -804,8 +853,7 @@
               } else {
                 const guarded = Math.min(noiseFloor * 1.005, Math.max(0.0002, rms * 0.05));
                 noiseFloor = Math.min(0.008, 0.9985 * noiseFloor + 0.0015 * guarded);
-                // Manuel modda vadHold = 0 (anında dur), diğer modlarda tutma süresi var
-                if (mode === 'manual') vadHold = 1; // sadece 1 hop (~16ms) tutma
+                if (mode === 'manual') vadHold = 1;
                 else if (mode === 'capture') vadHold = 30;
                 else vadHold = 6;
               }
@@ -831,15 +879,8 @@
                 if (canPost(pct)) {
                   self.postMessage({ type: 'enroll-tick', origin: 'auto', pct, rms, active: okFrame, f0, sec: (accFrames * HOP_LEN) / SR, totalSec: (neededFrames * HOP_LEN) / SR });
                 }
-                if (accFrames >= neededFrames) { finishEnrollment('auto'); sampleCarry = new Float32Array(0); return; }
+                if (accFrames >= neededFrames) { finishEnrollment('auto'); sampleCarry = new Float32Array(0); sampleCarryRaw = new Float32Array(0); return; }
               } else if (mode === 'manual') {
-                // === DÜZELTME: Manuel mod ~1m yakın konuşma algılama ===
-                // Koşullar:
-                // 1) Buton basılı (manualPressed)
-                // 2) Ses seviyesi MUTLAK olarak yüksek (MIN_RMS_MANUAL_HARD üstünde)
-                // 3) SNR yüksek (gürültü tabanının 3 katı)
-                // 4) voiceActive (VAD)
-                // Bu sayede uzak (~5m) veya sessizlik ilerleme yapmaz.
                 const okManual = manualPressed
                   && voiceActive
                   && rms >= MIN_RMS_MANUAL
@@ -854,7 +895,7 @@
                 if (canPost(pct)) {
                   self.postMessage({ type: 'enroll-tick', origin: 'manual', pct, rms, snr, noiseFloor, active: okManual, holding: manualPressed, f0, sec: (accFrames * HOP_LEN) / SR, totalSec: (neededFrames * HOP_LEN) / SR });
                 }
-                if (accFrames >= neededFrames) { finishEnrollment('manual'); sampleCarry = new Float32Array(0); return; }
+                if (accFrames >= neededFrames) { finishEnrollment('manual'); sampleCarry = new Float32Array(0); sampleCarryRaw = new Float32Array(0); return; }
               } else if (mode === 'capture' && (targetProfile || captureAll5m)) {
                 const minSpeech = Math.max(0.0005, noiseFloor * 1.12);
                 let rawScore = 0;
@@ -872,8 +913,14 @@
                   else exitCount = 0;
                 }
 
-                if (locked) { segChunks.push(new Float32Array(frame)); segVoiceHops++; segGapHops = 0; }
-                else if (segVoiceHops > 0) {
+                // ====== KRITIK: HAM veriyi tampona ekle (kalite icin) ======
+                if (locked) {
+                  segChunksRaw.push(new Float32Array(rawFrame));
+                  segChunks.push(new Float32Array(frame));
+                  segVoiceHops++;
+                  segGapHops = 0;
+                } else if (segVoiceHops > 0) {
+                  segChunksRaw.push(new Float32Array(rawFrame));
                   segChunks.push(new Float32Array(frame));
                   segGapHops++;
                   if (segGapHops >= MAX_GAP_HOPS) flushSegment();
@@ -884,16 +931,21 @@
                 }
               }
 
-              idx += HOP_LEN;
+              idxDsp += HOP_LEN;
+              idxRaw += rawStep;
             }
-            sampleCarry = combined.slice(idx);
+            sampleCarry = combinedDsp.slice(idxDsp);
+            sampleCarryRaw = combinedRaw.slice(idxRaw);
           }
+
+          // sampleCarryRaw tanimi
+          let sampleCarryRaw = new Float32Array(0);
 
           self.onmessage = function (ev) {
             const d = ev.data || {};
             if (d.type === 'set-gain') {
               const g = Number(d.gain);
-              if (!Number.isNaN(g) && g >= 1 && g <= 12) farGain = g;
+              if (!Number.isNaN(g) && g >= 1 && g <= 8) farGain = g;
             } else if (d.type === 'set-capture-all') {
               captureAll5m = Boolean(d.enabled);
               locked = false; enterCount = 0; exitCount = 0;
@@ -905,7 +957,6 @@
               smoothScore = 0; locked = false; enterCount = 0; exitCount = 0;
             } else if (d.type === 'manual-hold') {
               manualPressed = Boolean(d.holding);
-              // Buton bırakıldığında manuel modda ilerlemeyi anında durdurmak için vadHold sıfırla
               if (!manualPressed) vadHold = 0;
             } else if (d.type === 'set-mode') {
               if (mode === 'capture' && d.mode !== 'capture') flushSegment();
@@ -921,15 +972,25 @@
               let out16k;
               if (Math.abs(srcRate - SR) < 1) out16k = new Float32Array(inp);
               else {
+                // =========================================================
+                // IYILESTIRILMIS RESAMPLING — basit ortalama yerine
+                // pencere agirlikli ortalama (anti-alias etkisi)
+                // =========================================================
                 const ratio = srcRate / SR;
                 const outLen = Math.max(1, Math.floor(inp.length / ratio));
                 out16k = new Float32Array(outLen);
                 for (let i = 0; i < outLen; i++) {
-                  const pos = i * ratio;
-                  const i0 = Math.floor(pos);
-                  const i1 = Math.min(inp.length - 1, i0 + 1);
-                  const frac = pos - i0;
-                  out16k[i] = inp[i0] * (1 - frac) + inp[i1] * frac;
+                  const center = i * ratio;
+                  const i0 = Math.floor(center);
+                  // Kucuk pencere (3 ornek) agirlikli ortalama
+                  const iM1 = Math.max(0, i0 - 1);
+                  const iP1 = Math.min(inp.length - 1, i0 + 1);
+                  const iP2 = Math.min(inp.length - 1, i0 + 2);
+                  // Sinc benzeri hafif agirlik
+                  const a = inp[iM1] * 0.15 + inp[i0] * 0.5 + inp[iP1] * 0.25 + inp[iP2] * 0.10;
+                  const b = inp[i0] * 0.65 + inp[iP1] * 0.35;
+                  const frac = center - i0;
+                  out16k[i] = a * (1 - frac) + b * frac;
                 }
               }
               runDsp16k(out16k);
@@ -957,7 +1018,12 @@
           if (!AudioCtx) { notifyUser('Bu cihazda AudioContext desteklenmiyor.', 'error'); return false; }
           try {
             const stream = await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false,
+                channelCount: 1
+              },
               video: false
             });
             const tracks = stream.getAudioTracks();
@@ -1095,7 +1161,7 @@
         const sec = mode === 'auto' ? 8.5 : 5.5;
         showEnrollPanel(mode);
         updateEnrollPanel(mode, { pct: 0, rms: 0, snr: 1, noiseFloor: 0.0005, active: false, holding: false, f0: 0, sec: 0, totalSec: sec });
-        const gainVal = Number(document.getElementById('farGainSlider')?.value) || 8.0;
+        const gainVal = Number(document.getElementById('farGainSlider')?.value) || 3.0;
         if (micCapture.worker) {
           micCapture.worker.postMessage({ type: 'set-gain', gain: gainVal });
           micCapture.worker.postMessage({ type: 'set-mode', mode, sec, reset: true });
@@ -1172,7 +1238,6 @@
               if (pill) { pill.textContent = 'Basılı · Yakın Ses Algılandı'; pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'; }
               if (msg) msg.innerHTML = `Yakın konuşma algılandı ve işleniyor: <strong>${secStr} / ${totalStr} sn</strong>`;
             } else {
-              // Neden ilerlemiyor? Kullanıcıya bilgi ver
               let reason = 'Konuşmaya devam edin';
               if (rms < 0.008) reason = 'Ses çok kısık — ~1m yaklaşın';
               else if (snrVal < 3.0) reason = 'Ortam gürültülü / ses uzak';
@@ -1256,7 +1321,7 @@
         appState.sessionCount = 0;
         const cntEl = document.getElementById('captureSessionCount');
         if (cntEl) cntEl.textContent = 'Kaydedilen Kesit: 0';
-        const gainVal = Number(document.getElementById('farGainSlider')?.value) || 8.0;
+        const gainVal = Number(document.getElementById('farGainSlider')?.value) || 3.0;
         micCapture.worker.postMessage({ type: 'set-gain', gain: gainVal });
         micCapture.worker.postMessage({ type: 'set-capture-all', enabled: captureAll });
         micCapture.worker.postMessage({ type: 'set-profile', profile: speaker ? speaker.profile : null });
@@ -1307,13 +1372,14 @@
         const spId = sel ? sel.value : '';
         const captureAll = Boolean(document.getElementById('chkCaptureAll5m')?.checked);
         const speaker = appState.speakers.find((s) => s.id === spId) || { id: 'group_5m', name: captureAll ? '5m Tüm Konuşma' : 'Hedef Kişi' };
-        const boosted = boostAndLimitSamples(samples16k);
+        // ============ YENI: temizlik ============
+        const cleaned = processRecordedSamples(samples16k);
         const lang = document.getElementById('transcriptLangSelect')?.value || 'tr-TR';
         const recObj = {
           id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           speakerId: speaker.id, speakerName: speaker.name, timestamp: Date.now(),
-          durationSec: durationSec || Number((boosted.length / 16000).toFixed(2)),
-          sampleRate: 16000, samples: boosted, transcript: '', lang
+          durationSec: durationSec || Number((cleaned.length / 16000).toFixed(2)),
+          sampleRate: 16000, samples: cleaned, transcript: '', lang
         };
         try { await storageDb.saveRecording(recObj); } catch (_) {}
         appState.recordings.unshift(recObj);
@@ -1364,6 +1430,7 @@
         if (sTxt) sTxt.textContent = 'Durduruldu';
       }
 
+      // ============ YENI: TEMIZ OYNATMA ============
       async function playClip(recId) {
         const rec = appState.recordings.find((r) => r.id === recId);
         if (!rec || !rec.samples || rec.samples.length === 0) { notifyUser('Oynatılacak ses verisi bulunamadı.', 'warning'); return; }
@@ -1375,18 +1442,50 @@
           if (ctx.state === 'suspended') await ctx.resume();
           const sr = Number(rec.sampleRate) || 16000;
           const samples = rec.samples instanceof Float32Array ? rec.samples : new Float32Array(rec.samples);
+
+          // ============ KRITIK: Buffer'i DOGRU sample rate ile olustur ============
+          // AudioContext cihazinkine gore (48k vb) ayarli olabilir; createBuffer'a
+          // dogrudan 16k vermek, createBuffer'in resample yapmasini saglar.
+          // Boylece yavaslama/bozulma olmaz.
           const audioBuf = ctx.createBuffer(1, samples.length, sr);
           audioBuf.copyToChannel(samples, 0);
+
           const src = ctx.createBufferSource();
-          src.buffer = audioBuf; src.connect(ctx.destination);
+          src.buffer = audioBuf;
+
+          // Yumusak limiter: her ihtimale karsi tepe clip'ini onler
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -6;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 4;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.15;
+
+          // Kucuk bir HPF (60 Hz alti gurultuyu kes)
+          const hpf = ctx.createBiquadFilter();
+          hpf.type = 'highpass';
+          hpf.frequency.value = 60;
+          hpf.Q.value = 0.7;
+
+          // Ses seviyesi — hafif yukselt (temiz kayit icin 1.0 yeterli)
+          const outGain = ctx.createGain();
+          outGain.gain.value = 1.0;
+
+          src.connect(hpf);
+          hpf.connect(limiter);
+          limiter.connect(outGain);
+          outGain.connect(ctx.destination);
+
           const dur = audioBuf.duration || Number(rec.durationSec) || 1;
           appState.playCtx = ctx; appState.playSource = src; appState.playDurationSec = dur; appState.playStartMs = performance.now();
+
           const box = document.getElementById('playerBox');
           const titleEl = document.getElementById('playerNowTitle');
           const sTxt = document.getElementById('playbackStateText');
           if (box) box.classList.remove('hidden');
           if (titleEl) titleEl.textContent = `${rec.speakerName} (${dur.toFixed(1)} sn)`;
           if (sTxt) sTxt.textContent = 'Oynatılıyor';
+
           src.onended = () => { stopClipPlayback(); const st = document.getElementById('playbackStateText'); if (st) st.textContent = 'Tamamlandı'; };
           src.start();
           appState.playTimer = setInterval(() => {
@@ -1573,7 +1672,7 @@
         const gainSlider = document.getElementById('farGainSlider');
         const gainLabel = document.getElementById('farGainValue');
         gainSlider?.addEventListener('input', () => {
-          const val = Number(gainSlider.value) || 8.0;
+          const val = Number(gainSlider.value) || 3.0;
           if (gainLabel) gainLabel.textContent = `${val.toFixed(1)}x`;
           if (micCapture.worker) { try { micCapture.worker.postMessage({ type: 'set-gain', gain: val }); } catch (_) {} }
         });
@@ -1584,7 +1683,7 @@
         document.getElementById('btnCalibrateNoise')?.addEventListener('click', async () => {
           const startedTemp = !micCapture.active;
           if (startedTemp) { const ok = await micCapture.start(); if (!ok) return; }
-          const g = Number(document.getElementById('farGainSlider')?.value) || 8.0;
+          const g = Number(document.getElementById('farGainSlider')?.value) || 3.0;
           micCapture.worker.postMessage({ type: 'set-gain', gain: g });
           micCapture.worker.postMessage({ type: 'calibrate-noise' });
           notifyUser('1 saniye boyunca ortam gürültü tabanı ölçülüyor...', 'info');
