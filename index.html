@@ -506,27 +506,14 @@
         }
       };
 
-      // ============================================================
-      // KAYIT SONRASI TEMIZLIK — Daha once 3 katmanli tanh bozulmasi vardi.
-      // Simdi sadece:
-      //   1) DC offset temizligi (ortalama cikar)
-      //   2) Yumusak peak normalizasyonu (max 0.85'e kadar)
-      //   3) Cok dusuk sinyallerde kontrollu gain (max 2.2x)
-      //   4) Yumusak limiter sadece tepe varsa (tanh degil, linear soft clip)
-      // ============================================================
       function processRecordedSamples(rawSamples) {
         if (!rawSamples || rawSamples.length === 0) return new Float32Array(0);
         const len = rawSamples.length;
         const buf = new Float32Array(len);
-
-        // 1) DC offset temizligi
         let mean = 0;
         for (let i = 0; i < len; i++) mean += rawSamples[i];
         mean /= Math.max(1, len);
-
-        // 2) Olcum: peak ve rms (DC'siz)
-        let peak = 0;
-        let sumSq = 0;
+        let peak = 0, sumSq = 0;
         for (let i = 0; i < len; i++) {
           const v = rawSamples[i] - mean;
           buf[i] = v;
@@ -535,22 +522,13 @@
           sumSq += v * v;
         }
         const rms = Math.sqrt(sumSq / Math.max(1, len));
-
-        // 3) Kontrollu gain: sadece cok dusuk sinyallerde, max 2.2x
-        //    Amac: uzak sesleri duyulabilir yapmak, ama zaten yuksek sinyale DOKUNMA
         if (rms > 0.0001 && peak < 0.5) {
           const targetPeak = 0.55;
           let gain = targetPeak / Math.max(peak, 0.0001);
-          // sinirla
           if (gain > 2.2) gain = 2.2;
-          if (gain > 0.2) {
-            for (let i = 0; i < len; i++) buf[i] *= gain;
-          }
+          if (gain > 0.2) for (let i = 0; i < len; i++) buf[i] *= gain;
         }
-
-        // 4) Yumusak limiter — sadece 0.85'i gecen tepeler icin (soft knee)
-        const softCeil = 0.88;
-        const kneeStart = 0.70;
+        const softCeil = 0.88, kneeStart = 0.70;
         for (let i = 0; i < len; i++) {
           const v = buf[i];
           const a = Math.abs(v);
@@ -561,13 +539,7 @@
             buf[i] = (v < 0 ? -1 : 1) * compressed;
           }
         }
-
-        // 5) Guvenlik: NaN/Inf temizligi
-        for (let i = 0; i < len; i++) {
-          const v = buf[i];
-          if (!Number.isFinite(v)) buf[i] = 0;
-        }
-
+        for (let i = 0; i < len; i++) { if (!Number.isFinite(buf[i])) buf[i] = 0; }
         return buf;
       }
 
@@ -584,14 +556,13 @@
           let mode = 'idle';
           let manualPressed = false;
           let targetProfile = null;
-          let farGain = 3.0;   // AZALTILDI: 8.0 -> 3.0 (asiri bozulmayi onler)
+          let farGain = 3.0;
           let captureAll5m = false;
 
           const dt = 1 / SR;
           const rc = 1 / (2 * Math.PI * 100);
           const hpAlpha = rc / (rc + dt);
           let hpPrevIn = 0, hpPrevOut = 0;
-
           const preAlpha = 0.97;
           let prePrev = 0;
 
@@ -600,7 +571,6 @@
 
           function toMel(hz) { return 2595 * Math.log10(1 + hz / 700); }
           function fromMel(mel) { return 700 * (Math.pow(10, mel / 2595) - 1); }
-
           const filterbank = [];
           (function initMel() {
             const melMin = toMel(100), melMax = toMel(7600);
@@ -624,6 +594,7 @@
           let calibRemaining = 0, calibSum = 0, calibTotal = 1;
           let vadHold = 0;
           let sampleCarry = new Float32Array(0);
+          let sampleCarryRaw = new Float32Array(0);
 
           let accFrames = 0;
           let neededFrames = Math.round(5.5 * (SR / HOP_LEN));
@@ -640,8 +611,6 @@
           const exitThreshold = 0.21;
           const RELEASE_HOLD_HOPS = 56;
 
-          // Segment tamponu — RAW (filtrelenmemis) orijinal 16k ornekleri tutar
-          // Cikti: segment-ready mesaji HAM veri gonderir, boylece bozulma minimum olur
           let segChunksRaw = [];
           let segChunks = [];
           let segVoiceHops = 0;
@@ -649,9 +618,20 @@
           const MAX_GAP_HOPS = Math.round(0.90 * (SR / HOP_LEN));
           const MIN_VOICE_HOPS = Math.round(0.20 * (SR / HOP_LEN));
 
-          const MIN_RMS_MANUAL = 0.012;
-          const MIN_SNR_MANUAL = 3.0;
-          const MIN_RMS_MANUAL_HARD = 0.008;
+          // ==========================================================
+          // MANUEL MOD ICIN DINAMIK ESIKLER
+          // Sorun: sabit 0.012 cok yuksekti, normal 1m konusmasi 0.004-0.010 arasi
+          // Cozum: Esik noiseFloor'a gore uyarlanir + mutlak taban dusuk
+          // ==========================================================
+          const MANUAL_MIN_RMS_FLOOR = 0.0025;   // mutlak taban (cok dusuk, ama gurultunun ustunde)
+          const MANUAL_MIN_SNR = 2.2;             // gurultunun ~2.2 kati (yeterli)
+          const MANUAL_MIN_RMS_CEIL = 0.006;      // noiseFloor yuksek olsa bile bu degerin ustune cikma
+
+          // Manuel modda gercek esik: noiseFloor * SNR ile dinamik
+          function manualMinRms() {
+            const dyn = Math.max(MANUAL_MIN_RMS_FLOOR, noiseFloor * MANUAL_MIN_SNR);
+            return Math.min(MANUAL_MIN_RMS_CEIL, dyn);
+          }
 
           function resetAcc() {
             accFrames = 0;
@@ -769,11 +749,6 @@
             manualPressed = false;
           }
 
-          // ============================================================
-          // Segment gonderimi — HAM 16k ornekleri gonder
-          // (filtrelenmis/amplifikasyonlu degil, orijinal kayit)
-          // Boylece kirilma/cizirti olmaz; sonradan JS tarafinda temizlenir.
-          // ============================================================
           function flushSegment() {
             if (segVoiceHops >= MIN_VOICE_HOPS && segChunksRaw.length > 0) {
               let total = 0;
@@ -783,10 +758,7 @@
               for (let i = 0; i < segChunksRaw.length; i++) { merged.set(segChunksRaw[i], off); off += segChunksRaw[i].length; }
               self.postMessage({ type: 'segment-ready', samples16k: merged, durationSec: Number((merged.length / SR).toFixed(2)) }, [merged.buffer]);
             }
-            segChunksRaw = [];
-            segChunks = [];
-            segVoiceHops = 0;
-            segGapHops = 0;
+            segChunksRaw = []; segChunks = []; segVoiceHops = 0; segGapHops = 0;
           }
 
           function canPost(forcePct) {
@@ -798,8 +770,6 @@
           function runDsp16k(chunk16k) {
             if (!chunk16k || chunk16k.length === 0) return;
 
-            // DSP icin filtrelenmis kopya (MFCC hesabi icin)
-            // Ama yakalama tamponuna HAM veri koyacagiz — kalite icin.
             const effGain = farGain;
             const dspFiltered = new Float32Array(chunk16k.length);
             for (let i = 0; i < chunk16k.length; i++) {
@@ -811,14 +781,12 @@
             combinedDsp.set(sampleCarry, 0);
             combinedDsp.set(dspFiltered, sampleCarry.length);
 
-            // HAM veri tamponu (kayit icin)
             const combinedRaw = new Float32Array(sampleCarryRaw.length + chunk16k.length);
             combinedRaw.set(sampleCarryRaw, 0);
             combinedRaw.set(chunk16k, sampleCarryRaw.length);
 
             let idxDsp = 0;
             let idxRaw = 0;
-            const rawStep = HOP_LEN; // ayni hop
 
             while (idxDsp + FRAME_LEN <= combinedDsp.length && idxRaw + FRAME_LEN <= combinedRaw.length) {
               const frame = combinedDsp.subarray(idxDsp, idxDsp + FRAME_LEN);
@@ -836,9 +804,12 @@
 
               const snr = rms / Math.max(0.0002, noiseFloor);
 
+              // ---- MOD BAZLI ESIKLER ----
               let minRms, minSnr;
               if (mode === 'manual') {
-                minRms = MIN_RMS_MANUAL; minSnr = MIN_SNR_MANUAL;
+                // DINAMIK: noiseFloor'a gore otomatik uyarlanir
+                minRms = manualMinRms();
+                minSnr = MANUAL_MIN_SNR;
               } else if (mode === 'capture') {
                 minRms = 0.0005; minSnr = 1.15;
               } else {
@@ -881,11 +852,15 @@
                 }
                 if (accFrames >= neededFrames) { finishEnrollment('auto'); sampleCarry = new Float32Array(0); sampleCarryRaw = new Float32Array(0); return; }
               } else if (mode === 'manual') {
+                // === DINAMIK ESIK KONTROLU ===
+                // Sessizlik: minRms = manualMinRms() (dusuk taban) + SNR 2.2 -> gurultu ilerlemez
+                // Konusma: normal 1m konusmasi RMS ~0.005-0.02 -> esigi asar, ilerler
+                // Cok uzak (5m): RMS ~0.001-0.003 -> cogu zaman esigin altinda kalir
+                const dynMinRms = manualMinRms();
                 const okManual = manualPressed
                   && voiceActive
-                  && rms >= MIN_RMS_MANUAL
-                  && rms >= MIN_RMS_MANUAL_HARD
-                  && snr >= MIN_SNR_MANUAL;
+                  && rms >= dynMinRms
+                  && snr >= MANUAL_MIN_SNR;
                 if (okManual) {
                   accFrames++;
                   for (let c = 0; c < MFCC_COUNT; c++) { mfccSum[c] += coeffs[c]; mfccSqSum[c] += coeffs[c] * coeffs[c]; }
@@ -893,7 +868,8 @@
                 }
                 const pct = Math.min(100, Math.round((accFrames / neededFrames) * 100));
                 if (canPost(pct)) {
-                  self.postMessage({ type: 'enroll-tick', origin: 'manual', pct, rms, snr, noiseFloor, active: okManual, holding: manualPressed, f0, sec: (accFrames * HOP_LEN) / SR, totalSec: (neededFrames * HOP_LEN) / SR });
+                  // UI'a bilgi icin dynMinRms de gonder
+                  self.postMessage({ type: 'enroll-tick', origin: 'manual', pct, rms, snr, noiseFloor, dynMinRms, active: okManual, holding: manualPressed, f0, sec: (accFrames * HOP_LEN) / SR, totalSec: (neededFrames * HOP_LEN) / SR });
                 }
                 if (accFrames >= neededFrames) { finishEnrollment('manual'); sampleCarry = new Float32Array(0); sampleCarryRaw = new Float32Array(0); return; }
               } else if (mode === 'capture' && (targetProfile || captureAll5m)) {
@@ -913,12 +889,10 @@
                   else exitCount = 0;
                 }
 
-                // ====== KRITIK: HAM veriyi tampona ekle (kalite icin) ======
                 if (locked) {
                   segChunksRaw.push(new Float32Array(rawFrame));
                   segChunks.push(new Float32Array(frame));
-                  segVoiceHops++;
-                  segGapHops = 0;
+                  segVoiceHops++; segGapHops = 0;
                 } else if (segVoiceHops > 0) {
                   segChunksRaw.push(new Float32Array(rawFrame));
                   segChunks.push(new Float32Array(frame));
@@ -932,14 +906,11 @@
               }
 
               idxDsp += HOP_LEN;
-              idxRaw += rawStep;
+              idxRaw += HOP_LEN;
             }
             sampleCarry = combinedDsp.slice(idxDsp);
             sampleCarryRaw = combinedRaw.slice(idxRaw);
           }
-
-          // sampleCarryRaw tanimi
-          let sampleCarryRaw = new Float32Array(0);
 
           self.onmessage = function (ev) {
             const d = ev.data || {};
@@ -972,21 +943,15 @@
               let out16k;
               if (Math.abs(srcRate - SR) < 1) out16k = new Float32Array(inp);
               else {
-                // =========================================================
-                // IYILESTIRILMIS RESAMPLING — basit ortalama yerine
-                // pencere agirlikli ortalama (anti-alias etkisi)
-                // =========================================================
                 const ratio = srcRate / SR;
                 const outLen = Math.max(1, Math.floor(inp.length / ratio));
                 out16k = new Float32Array(outLen);
                 for (let i = 0; i < outLen; i++) {
                   const center = i * ratio;
                   const i0 = Math.floor(center);
-                  // Kucuk pencere (3 ornek) agirlikli ortalama
                   const iM1 = Math.max(0, i0 - 1);
                   const iP1 = Math.min(inp.length - 1, i0 + 1);
                   const iP2 = Math.min(inp.length - 1, i0 + 2);
-                  // Sinc benzeri hafif agirlik
                   const a = inp[iM1] * 0.15 + inp[i0] * 0.5 + inp[iP1] * 0.25 + inp[iP2] * 0.10;
                   const b = inp[i0] * 0.65 + inp[iP1] * 0.35;
                   const frac = center - i0;
@@ -1018,12 +983,7 @@
           if (!AudioCtx) { notifyUser('Bu cihazda AudioContext desteklenmiyor.', 'error'); return false; }
           try {
             const stream = await navigator.mediaDevices.getUserMedia({
-              audio: {
-                echoCancellation: false,
-                noiseSuppression: false,
-                autoGainControl: false,
-                channelCount: 1
-              },
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
               video: false
             });
             const tracks = stream.getAudioTracks();
@@ -1224,12 +1184,13 @@
           const snrTxt = document.getElementById('manualSnrText');
           const isHolding = Boolean(d.holding !== undefined ? d.holding : appState.manualHolding);
           const snrVal = Number(d.snr) || (rms / Math.max(0.0002, Number(d.noiseFloor) || 0.0005));
+          const dynMinRms = Number(d.dynMinRms) || 0.0025;
 
           if (pLbl) pLbl.textContent = `${pct}%`;
           if (pBar) pBar.style.width = `${pct}%`;
           if (lBar) lBar.style.width = `${meterPct}%`;
           if (sLbl) sLbl.textContent = `${secStr} sn / ${totalStr} sn`;
-          if (rmsTxt) rmsTxt.textContent = `RMS: ${rms.toFixed(4)}`;
+          if (rmsTxt) rmsTxt.textContent = `RMS: ${rms.toFixed(4)} (eşik: ${dynMinRms.toFixed(4)})`;
           if (snrTxt) snrTxt.textContent = `SNR: ${snrVal.toFixed(2)}x`;
           if (holdBtn) holdBtn.classList.toggle('is-holding', isHolding);
 
@@ -1238,9 +1199,11 @@
               if (pill) { pill.textContent = 'Basılı · Yakın Ses Algılandı'; pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'; }
               if (msg) msg.innerHTML = `Yakın konuşma algılandı ve işleniyor: <strong>${secStr} / ${totalStr} sn</strong>`;
             } else {
+              // Neden ilerlemiyor? Artik daha mantikli sebepler
               let reason = 'Konuşmaya devam edin';
-              if (rms < 0.008) reason = 'Ses çok kısık — ~1m yaklaşın';
-              else if (snrVal < 3.0) reason = 'Ortam gürültülü / ses uzak';
+              if (rms < dynMinRms * 0.7) reason = 'Ses çok kısık — biraz daha yaklaşın';
+              else if (snrVal < 1.5) reason = 'Ortam gürültülü / ses uzak';
+              else if (snrVal < 2.2) reason = 'Ses net değil — ~1m yaklaşın';
               if (pill) { pill.textContent = 'Basılı · Bekleniyor'; pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30'; }
               if (msg) msg.innerHTML = `${reason} — <strong>${secStr} / ${totalStr} sn</strong>`;
             }
@@ -1372,7 +1335,6 @@
         const spId = sel ? sel.value : '';
         const captureAll = Boolean(document.getElementById('chkCaptureAll5m')?.checked);
         const speaker = appState.speakers.find((s) => s.id === spId) || { id: 'group_5m', name: captureAll ? '5m Tüm Konuşma' : 'Hedef Kişi' };
-        // ============ YENI: temizlik ============
         const cleaned = processRecordedSamples(samples16k);
         const lang = document.getElementById('transcriptLangSelect')?.value || 'tr-TR';
         const recObj = {
@@ -1430,7 +1392,6 @@
         if (sTxt) sTxt.textContent = 'Durduruldu';
       }
 
-      // ============ YENI: TEMIZ OYNATMA ============
       async function playClip(recId) {
         const rec = appState.recordings.find((r) => r.id === recId);
         if (!rec || !rec.samples || rec.samples.length === 0) { notifyUser('Oynatılacak ses verisi bulunamadı.', 'warning'); return; }
@@ -1442,50 +1403,29 @@
           if (ctx.state === 'suspended') await ctx.resume();
           const sr = Number(rec.sampleRate) || 16000;
           const samples = rec.samples instanceof Float32Array ? rec.samples : new Float32Array(rec.samples);
-
-          // ============ KRITIK: Buffer'i DOGRU sample rate ile olustur ============
-          // AudioContext cihazinkine gore (48k vb) ayarli olabilir; createBuffer'a
-          // dogrudan 16k vermek, createBuffer'in resample yapmasini saglar.
-          // Boylece yavaslama/bozulma olmaz.
           const audioBuf = ctx.createBuffer(1, samples.length, sr);
           audioBuf.copyToChannel(samples, 0);
-
           const src = ctx.createBufferSource();
           src.buffer = audioBuf;
-
-          // Yumusak limiter: her ihtimale karsi tepe clip'ini onler
           const limiter = ctx.createDynamicsCompressor();
           limiter.threshold.value = -6;
           limiter.knee.value = 6;
           limiter.ratio.value = 4;
           limiter.attack.value = 0.003;
           limiter.release.value = 0.15;
-
-          // Kucuk bir HPF (60 Hz alti gurultuyu kes)
           const hpf = ctx.createBiquadFilter();
-          hpf.type = 'highpass';
-          hpf.frequency.value = 60;
-          hpf.Q.value = 0.7;
-
-          // Ses seviyesi — hafif yukselt (temiz kayit icin 1.0 yeterli)
+          hpf.type = 'highpass'; hpf.frequency.value = 60; hpf.Q.value = 0.7;
           const outGain = ctx.createGain();
           outGain.gain.value = 1.0;
-
-          src.connect(hpf);
-          hpf.connect(limiter);
-          limiter.connect(outGain);
-          outGain.connect(ctx.destination);
-
+          src.connect(hpf); hpf.connect(limiter); limiter.connect(outGain); outGain.connect(ctx.destination);
           const dur = audioBuf.duration || Number(rec.durationSec) || 1;
           appState.playCtx = ctx; appState.playSource = src; appState.playDurationSec = dur; appState.playStartMs = performance.now();
-
           const box = document.getElementById('playerBox');
           const titleEl = document.getElementById('playerNowTitle');
           const sTxt = document.getElementById('playbackStateText');
           if (box) box.classList.remove('hidden');
           if (titleEl) titleEl.textContent = `${rec.speakerName} (${dur.toFixed(1)} sn)`;
           if (sTxt) sTxt.textContent = 'Oynatılıyor';
-
           src.onended = () => { stopClipPlayback(); const st = document.getElementById('playbackStateText'); if (st) st.textContent = 'Tamamlandı'; };
           src.start();
           appState.playTimer = setInterval(() => {
