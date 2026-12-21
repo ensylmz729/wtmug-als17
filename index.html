@@ -18,15 +18,8 @@
         darkMode: 'class',
         theme: {
           extend: {
-            fontFamily: {
-              sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
-            },
-            colors: {
-              obsidian: '#090d16',
-              carddark: '#111827',
-              carddeep: '#0d1320',
-              skyaccent: '#38bdf8'
-            }
+            fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] },
+            colors: { obsidian: '#090d16', carddark: '#111827', carddeep: '#0d1320', skyaccent: '#38bdf8' }
           }
         }
       };
@@ -36,25 +29,15 @@
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #090d16;
-      color: #f8fafc;
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      overflow-x: hidden;
-      pointer-events: auto;
+      background-color: #090d16; color: #f8fafc; margin: 0; padding: 0;
+      min-height: 100vh; overflow-x: hidden; pointer-events: auto;
       -webkit-tap-highlight-color: rgba(56, 189, 248, 0.22);
     }
     button, input, select, textarea, label, nav, section, header, main { pointer-events: auto; }
     button { touch-action: manipulation; cursor: pointer; }
     .manual-capture-btn {
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      pointer-events: auto;
-      position: relative;
-      z-index: 10;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      pointer-events: auto; position: relative; z-index: 10;
     }
     .manual-capture-btn:active { transform: scale(0.96); }
     @keyframes sonarRing {
@@ -62,12 +45,8 @@
       100% { transform: scale(1.28); opacity: 0; }
     }
     .is-holding::after {
-      content: '';
-      position: absolute;
-      inset: -6px;
-      border-radius: 9999px;
-      border: 3px solid #38bdf8;
-      animation: sonarRing 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      content: ''; position: absolute; inset: -6px; border-radius: 9999px;
+      border: 3px solid #38bdf8; animation: sonarRing 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
       pointer-events: none;
     }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -89,9 +68,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base font-extrabold tracking-tight text-white truncate">Ses İzi</h1>
-              <span id="pwaStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-400/15 text-[#38bdf8] border border-sky-400/30 shrink-0">
-                PWA Hazır
-              </span>
+              <span id="pwaStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-400/15 text-[#38bdf8] border border-sky-400/30 shrink-0">PWA Hazır</span>
             </div>
             <p class="text-[11px] text-slate-400 truncate">Uzak Ses Tanıma, Sessiz Kayıt ve Yazıya Döküm</p>
           </div>
@@ -133,7 +110,7 @@
             <button id="btnManualEnrollStart" type="button" class="w-full text-left rounded-2xl p-4 bg-[#0d1320] hover:bg-slate-800/90 active:scale-[0.99] text-white border border-slate-700/80 transition flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-sm font-extrabold text-white">Manuel Ses Tanıma</div>
-                <div class="text-xs text-slate-400 mt-0.5">Hedef kişi konuşurken büyük dairesel butona basılı tutun</div>
+                <div class="text-xs text-slate-400 mt-0.5">Hedef kişi ~1m yakınınızda konuşurken butona basılı tutun</div>
               </div>
               <span class="w-10 h-10 rounded-xl bg-sky-400/15 text-[#38bdf8] border border-sky-400/30 flex items-center justify-center shrink-0 text-base">👆</span>
             </button>
@@ -183,7 +160,7 @@
         <div id="manualEnrollPanel" class="hidden rounded-3xl bg-[#111827] border border-[#38bdf8]/40 p-4 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#38bdf8]">Manuel Tanıma</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#38bdf8]">Manuel Tanıma · ~1m Yakın</span>
               <h3 id="manualProfileTitle" class="text-base font-extrabold text-white mt-0.5">1. kişi</h3>
             </div>
             <span id="manualHoldBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0d1320] text-slate-300 border border-slate-700">Serbest</span>
@@ -205,6 +182,10 @@
             <div class="w-full h-2 rounded-full bg-[#090d16] overflow-hidden">
               <div id="manualLevelFill" class="h-full w-0 bg-emerald-400 transition-all duration-75"></div>
             </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono pt-0.5">
+              <span id="manualRmsText">RMS: 0.0000</span>
+              <span id="manualSnrText">SNR: 1.00x</span>
+            </div>
           </div>
           <div class="py-3 flex flex-col items-center justify-center">
             <button id="btnManualHoldYakala" type="button" class="manual-capture-btn w-36 h-36 rounded-full bg-[#38bdf8] hover:bg-sky-300 text-slate-950 font-extrabold shadow-xl shadow-sky-500/20 border-4 border-sky-200/40 flex flex-col items-center justify-center transition">
@@ -213,7 +194,7 @@
             </button>
           </div>
           <p id="manualDetailMsg" class="text-xs text-slate-300 bg-[#0d1320] border border-slate-800 rounded-2xl p-3 text-center leading-relaxed">
-            Hedef kişi konuştuğunda <strong>Yakala</strong> butonuna basılı tutun; sustuğunda parmağınızı çekin.
+            Hedef kişi <strong>~1m yakınınızda</strong> konuşurken <strong>Yakala</strong> butonuna basılı tutun; sustuğunda parmağınızı çekin.
           </p>
           <div class="grid grid-cols-2 gap-2.5">
             <button id="btnManualReset" type="button" class="py-3 px-3 rounded-2xl text-xs font-extrabold bg-[#0d1320] hover:bg-slate-800 text-amber-300 border border-slate-700/80 transition">Sıfırla</button>
@@ -226,9 +207,7 @@
         <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-4">
           <div>
             <h2 class="text-sm font-extrabold text-white">Sessiz Uzak Ses Yakalama (~5m)</h2>
-            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-              Hoparlör çıkışı tamamen kapalıdır. Seçili kişinin uzaktan ve kısık konuşmaları sessizce kaydedilir.
-            </p>
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">Hoparlör çıkışı tamamen kapalıdır. Seçili kişinin uzaktan ve kısık konuşmaları sessizce kaydedilir.</p>
           </div>
           <div class="space-y-1.5">
             <label for="captureSpeakerSelect" class="block text-xs font-bold text-slate-300">Hedef Kişi</label>
@@ -254,9 +233,7 @@
               </div>
               <input id="chkCaptureAll5m" type="checkbox" class="w-4 h-4 rounded accent-[#38bdf8] cursor-pointer shrink-0" />
             </label>
-            <button id="btnCalibrateNoise" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-[#111827] hover:bg-slate-800 text-[#38bdf8] border border-[#38bdf8]/30 transition">
-              Ortam Gürültüsü Kalibre Et (1 sn)
-            </button>
+            <button id="btnCalibrateNoise" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-[#111827] hover:bg-slate-800 text-[#38bdf8] border border-[#38bdf8]/30 transition">Ortam Gürültüsü Kalibre Et (1 sn)</button>
           </div>
           <div class="rounded-2xl bg-[#0d1320] border border-slate-800/90 p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -280,9 +257,7 @@
               <span>Sessiz Mod · 16 kHz</span>
             </div>
           </div>
-          <button id="btnToggleCapture" type="button" class="w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-[#38bdf8] hover:bg-sky-300 active:scale-[0.99] text-slate-950 shadow-md shadow-sky-500/15 transition">
-            Yakalamayı Başlat
-          </button>
+          <button id="btnToggleCapture" type="button" class="w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold bg-[#38bdf8] hover:bg-sky-300 active:scale-[0.99] text-slate-950 shadow-md shadow-sky-500/15 transition">Yakalamayı Başlat</button>
         </div>
         <div class="rounded-3xl bg-[#111827] border border-slate-800/90 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -302,9 +277,7 @@
               <h2 class="text-sm font-extrabold text-white">Kişiye Göre Kayıtlar ve Yazıya Döküm</h2>
               <p class="text-xs text-slate-400 mt-0.5">Güçlendirilmiş sesleri dinleyin, metne çevirin veya düzenleyin.</p>
             </div>
-            <button id="btnDeleteAllRecordings" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition shrink-0">
-              Tümünü Sil
-            </button>
+            <button id="btnDeleteAllRecordings" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition shrink-0">Tümünü Sil</button>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1">
@@ -369,8 +342,7 @@
           const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
           const manifestUrl = URL.createObjectURL(manifestBlob);
           const linkEl = document.createElement('link');
-          linkEl.rel = 'manifest';
-          linkEl.href = manifestUrl;
+          linkEl.rel = 'manifest'; linkEl.href = manifestUrl;
           document.head.appendChild(linkEl);
         } catch (_) {}
 
@@ -397,9 +369,7 @@
             navigator.serviceWorker.register('./sw.js').catch(() => navigator.serviceWorker.register(swBlobUrl, { scope: './' }))
               .then(() => { if (badgeEl) badgeEl.textContent = 'Çevrimdışı PWA'; })
               .catch(() => { if (badgeEl) badgeEl.textContent = 'PWA Hazır'; });
-          } else if (badgeEl) {
-            badgeEl.textContent = 'Yerel Mod';
-          }
+          } else if (badgeEl) badgeEl.textContent = 'Yerel Mod';
         } catch (_) { if (badgeEl) badgeEl.textContent = 'PWA Hazır'; }
       }
 
@@ -440,8 +410,7 @@
         async disable() {
           this.activeWanted = false;
           try { if (this.sentinel && !this.sentinel.released) await this.sentinel.release(); } catch (_) {}
-          this.sentinel = null;
-          this.render(false);
+          this.sentinel = null; this.render(false);
         }
       };
 
@@ -544,10 +513,8 @@
         for (let i = 0; i < len; i++) buf[i] = Math.tanh(rawSamples[i] * 7.5);
         let sumSq = 0, peak = 0;
         for (let i = 0; i < len; i++) {
-          const v = buf[i];
-          sumSq += v * v;
-          const absV = Math.abs(v);
-          if (absV > peak) peak = absV;
+          const v = buf[i]; sumSq += v * v;
+          const absV = Math.abs(v); if (absV > peak) peak = absV;
         }
         const rms = Math.sqrt(sumSq / Math.max(1, len));
         const targetRms = 0.16;
@@ -583,8 +550,7 @@
           const dt = 1 / SR;
           const rc = 1 / (2 * Math.PI * 100);
           const hpAlpha = rc / (rc + dt);
-          let hpPrevIn = 0;
-          let hpPrevOut = 0;
+          let hpPrevIn = 0, hpPrevOut = 0;
 
           const preAlpha = 0.97;
           let prePrev = 0;
@@ -597,16 +563,13 @@
 
           const filterbank = [];
           (function initMel() {
-            const melMin = toMel(100);
-            const melMax = toMel(7600);
+            const melMin = toMel(100), melMax = toMel(7600);
             const pts = new Float64Array(MEL_BANDS + 2);
             for (let i = 0; i < MEL_BANDS + 2; i++) pts[i] = melMin + (i * (melMax - melMin)) / (MEL_BANDS + 1);
             const freqs = new Float64Array(BINS);
             for (let k = 0; k < BINS; k++) freqs[k] = (k * SR) / FRAME_LEN;
             for (let m = 1; m <= MEL_BANDS; m++) {
-              const fL = fromMel(pts[m - 1]);
-              const fC = fromMel(pts[m]);
-              const fR = fromMel(pts[m + 1]);
+              const fL = fromMel(pts[m - 1]), fC = fromMel(pts[m]), fR = fromMel(pts[m + 1]);
               const w = new Float64Array(BINS);
               for (let k = 0; k < BINS; k++) {
                 const f = freqs[k];
@@ -618,9 +581,7 @@
           })();
 
           let noiseFloor = 0.00045;
-          let calibRemaining = 0;
-          let calibSum = 0;
-          let calibTotal = 1;
+          let calibRemaining = 0, calibSum = 0, calibTotal = 1;
           let vadHold = 0;
           let sampleCarry = new Float32Array(0);
 
@@ -645,6 +606,18 @@
           const MAX_GAP_HOPS = Math.round(0.90 * (SR / HOP_LEN));
           const MIN_VOICE_HOPS = Math.round(0.20 * (SR / HOP_LEN));
 
+          // === MANUEL MOD ~1m YAKIN SES ESIKLERI ===
+          // 1 metre mesafeden normal tonda konuşma: RMS ~ 0.02-0.08 aralığında
+          // Mikrofon taban gürültüsü: RMS ~ 0.0003-0.002 aralığında
+          // Bu yüzden 1m için:
+          //   - minRmsManual = 0.012 (mikrofon gürültüsünün çok üstünde, 1m konuşma seviyesi)
+          //   - minSnrManual = 3.0 (gürültünün en az 3 katı)
+          //   - Ayrıca "çok yüksek ses" değil, sadece yakın konuşma seviyesi
+          // Uzak (~5m) sesler bu eşiğin altında kalır, manuel modda ilerleme olmaz.
+          const MIN_RMS_MANUAL = 0.012;
+          const MIN_SNR_MANUAL = 3.0;
+          const MIN_RMS_MANUAL_HARD = 0.008; // kesin taban: bunun altında asla ilerleme yok
+
           function resetAcc() {
             accFrames = 0;
             mfccSum = new Float64Array(MFCC_COUNT);
@@ -655,8 +628,7 @@
 
           function filterSample(x) {
             const hp = hpAlpha * (hpPrevOut + x - hpPrevIn);
-            hpPrevIn = x;
-            hpPrevOut = hp;
+            hpPrevIn = x; hpPrevOut = hp;
             const pre = hp - preAlpha * prePrev;
             prePrev = hp;
             return pre;
@@ -702,8 +674,7 @@
           }
 
           function calcPitchF0(frame) {
-            const minLag = Math.floor(SR / 420);
-            const maxLag = Math.floor(SR / 75);
+            const minLag = Math.floor(SR / 420), maxLag = Math.floor(SR / 75);
             let e0 = 0;
             for (let i = 0; i < frame.length; i++) e0 += frame[i] * frame[i];
             if (e0 < 1e-7) return 0;
@@ -713,8 +684,7 @@
               const end = frame.length - lag;
               for (let i = 0; i < end; i++) {
                 const a = frame[i], b = frame[i + lag];
-                num += a * b;
-                denB += b * b;
+                num += a * b; denB += b * b;
               }
               const r = num / (Math.sqrt(e0 * denB) + 1e-12);
               if (r > bestCorr) { bestCorr = r; bestLag = lag; }
@@ -731,8 +701,7 @@
             for (let i = 0; i < MFCC_COUNT; i++) {
               const s = Math.max(3.5, (std[i] || 4.0) * 1.65);
               const a = (coeffs[i] - (mean[i] || 0)) / s;
-              dot += a * a;
-              distSq += a * a;
+              dot += a * a; distSq += a * a;
             }
             const rmse = Math.sqrt(distSq / MFCC_COUNT);
             const euclidSim = Math.exp(-0.20 * rmse);
@@ -750,8 +719,7 @@
             for (let i = 0; i < MFCC_COUNT; i++) {
               const mu = mfccSum[i] / count;
               const variance = Math.max(0.25, (mfccSqSum[i] / count) - mu * mu);
-              mfccMean.push(mu);
-              mfccStd.push(Math.sqrt(variance));
+              mfccMean.push(mu); mfccStd.push(Math.sqrt(variance));
             }
             let f0Mean = 0;
             if (pitchList.length > 0) {
@@ -775,9 +743,7 @@
               for (let i = 0; i < segChunks.length; i++) { merged.set(segChunks[i], off); off += segChunks[i].length; }
               self.postMessage({ type: 'segment-ready', samples16k: merged, durationSec: Number((merged.length / SR).toFixed(2)) }, [merged.buffer]);
             }
-            segChunks = [];
-            segVoiceHops = 0;
-            segGapHops = 0;
+            segChunks = []; segVoiceHops = 0; segGapHops = 0;
           }
 
           function canPost(forcePct) {
@@ -804,8 +770,7 @@
               const rms = calcRms(frame);
 
               if (calibRemaining > 0) {
-                calibSum += rms;
-                calibRemaining--;
+                calibSum += rms; calibRemaining--;
                 if (calibRemaining === 0) {
                   noiseFloor = Math.max(0.0002, Math.min(0.015, calibSum / Math.max(1, calibTotal)));
                   calibSum = 0;
@@ -815,18 +780,22 @@
 
               const snr = rms / Math.max(0.0002, noiseFloor);
 
-              // --- DÜZELTME: Manuel modda gerçek konuşma algısı zorunlu ---
-              // Eski kod: rms > 0.00055 fallback vardı; bu yüzden sessizlikte bile ilerliyordu.
-              // Yeni kod: sadece voiceActive (VAD + SNR) true ise ilerler.
-              const minRmsAuto = 0.0010;
-              const minRmsManual = 0.00055;
-              const minRmsCapture = 0.0005;
-              const minSnrAuto = 1.25;
-              const minSnrManual = 1.18;  // biraz daha katı
-              const minSnrCapture = 1.15;
+              // --- MOD BAZLI ESIKLER ---
+              let minRms, minSnr;
+              if (mode === 'manual') {
+                // ~1m yakın konuşma: YÜKSEK eşik
+                minRms = MIN_RMS_MANUAL;
+                minSnr = MIN_SNR_MANUAL;
+              } else if (mode === 'capture') {
+                // ~5m uzak ses: düşük eşik (uzak sesleri yakalamak için)
+                minRms = 0.0005;
+                minSnr = 1.15;
+              } else {
+                // Otomatik tanıma: orta eşik
+                minRms = 0.0010;
+                minSnr = 1.25;
+              }
 
-              const minRms = mode === 'capture' ? minRmsCapture : (mode === 'manual' ? minRmsManual : minRmsAuto);
-              const minSnr = mode === 'capture' ? minSnrCapture : (mode === 'manual' ? minSnrManual : minSnrAuto);
               const isAbove = rms >= minRms && snr >= minSnr;
 
               if (!isAbove) {
@@ -835,7 +804,10 @@
               } else {
                 const guarded = Math.min(noiseFloor * 1.005, Math.max(0.0002, rms * 0.05));
                 noiseFloor = Math.min(0.008, 0.9985 * noiseFloor + 0.0015 * guarded);
-                vadHold = mode === 'capture' ? 30 : (mode === 'manual' ? 14 : 6);
+                // Manuel modda vadHold = 0 (anında dur), diğer modlarda tutma süresi var
+                if (mode === 'manual') vadHold = 1; // sadece 1 hop (~16ms) tutma
+                else if (mode === 'capture') vadHold = 30;
+                else vadHold = 6;
               }
 
               const voiceActive = mode === 'capture'
@@ -852,10 +824,7 @@
                 const okFrame = voiceActive && rms > Math.max(0.0010, noiseFloor * 1.18);
                 if (okFrame) {
                   accFrames++;
-                  for (let c = 0; c < MFCC_COUNT; c++) {
-                    mfccSum[c] += coeffs[c];
-                    mfccSqSum[c] += coeffs[c] * coeffs[c];
-                  }
+                  for (let c = 0; c < MFCC_COUNT; c++) { mfccSum[c] += coeffs[c]; mfccSqSum[c] += coeffs[c] * coeffs[c]; }
                   if (f0 > 0) pitchList.push(f0);
                 }
                 const pct = Math.min(100, Math.round((accFrames / neededFrames) * 100));
@@ -864,19 +833,26 @@
                 }
                 if (accFrames >= neededFrames) { finishEnrollment('auto'); sampleCarry = new Float32Array(0); return; }
               } else if (mode === 'manual') {
-                // DÜZELTME: sadece buton basılı VE gerçek konuşma algısı varsa ilerle
-                const okManual = manualPressed && voiceActive && rms >= minRmsManual && snr >= minSnrManual;
+                // === DÜZELTME: Manuel mod ~1m yakın konuşma algılama ===
+                // Koşullar:
+                // 1) Buton basılı (manualPressed)
+                // 2) Ses seviyesi MUTLAK olarak yüksek (MIN_RMS_MANUAL_HARD üstünde)
+                // 3) SNR yüksek (gürültü tabanının 3 katı)
+                // 4) voiceActive (VAD)
+                // Bu sayede uzak (~5m) veya sessizlik ilerleme yapmaz.
+                const okManual = manualPressed
+                  && voiceActive
+                  && rms >= MIN_RMS_MANUAL
+                  && rms >= MIN_RMS_MANUAL_HARD
+                  && snr >= MIN_SNR_MANUAL;
                 if (okManual) {
                   accFrames++;
-                  for (let c = 0; c < MFCC_COUNT; c++) {
-                    mfccSum[c] += coeffs[c];
-                    mfccSqSum[c] += coeffs[c] * coeffs[c];
-                  }
+                  for (let c = 0; c < MFCC_COUNT; c++) { mfccSum[c] += coeffs[c]; mfccSqSum[c] += coeffs[c] * coeffs[c]; }
                   if (f0 > 0) pitchList.push(f0);
                 }
                 const pct = Math.min(100, Math.round((accFrames / neededFrames) * 100));
                 if (canPost(pct)) {
-                  self.postMessage({ type: 'enroll-tick', origin: 'manual', pct, rms, active: okManual, holding: manualPressed, f0, sec: (accFrames * HOP_LEN) / SR, totalSec: (neededFrames * HOP_LEN) / SR });
+                  self.postMessage({ type: 'enroll-tick', origin: 'manual', pct, rms, snr, noiseFloor, active: okManual, holding: manualPressed, f0, sec: (accFrames * HOP_LEN) / SR, totalSec: (neededFrames * HOP_LEN) / SR });
                 }
                 if (accFrames >= neededFrames) { finishEnrollment('manual'); sampleCarry = new Float32Array(0); return; }
               } else if (mode === 'capture' && (targetProfile || captureAll5m)) {
@@ -929,6 +905,8 @@
               smoothScore = 0; locked = false; enterCount = 0; exitCount = 0;
             } else if (d.type === 'manual-hold') {
               manualPressed = Boolean(d.holding);
+              // Buton bırakıldığında manuel modda ilerlemeyi anında durdurmak için vadHold sıfırla
+              if (!manualPressed) vadHold = 0;
             } else if (d.type === 'set-mode') {
               if (mode === 'capture' && d.mode !== 'capture') flushSegment();
               mode = d.mode || 'idle';
@@ -1022,10 +1000,8 @@
                   if (!d || !d.samples) return;
                   worker.postMessage({ type: 'audio-in', samples: d.samples, sampleRate: d.sampleRate || ctx.sampleRate }, [d.samples.buffer]);
                 };
-                source.connect(node);
-                node.connect(zeroGain);
-                this.worklet = node;
-                workletOk = true;
+                source.connect(node); node.connect(zeroGain);
+                this.worklet = node; workletOk = true;
               } catch (_) { workletOk = false; }
             }
 
@@ -1036,8 +1012,7 @@
                 const copy = new Float32Array(ch);
                 worker.postMessage({ type: 'audio-in', samples: copy, sampleRate: ctx.sampleRate }, [copy.buffer]);
               };
-              source.connect(sp);
-              sp.connect(zeroGain);
+              source.connect(sp); sp.connect(zeroGain);
               this.processor = sp;
             }
 
@@ -1119,7 +1094,7 @@
         if (manualTitle) manualTitle.textContent = namePreview;
         const sec = mode === 'auto' ? 8.5 : 5.5;
         showEnrollPanel(mode);
-        updateEnrollPanel(mode, { pct: 0, rms: 0, active: false, holding: false, f0: 0, sec: 0, totalSec: sec });
+        updateEnrollPanel(mode, { pct: 0, rms: 0, snr: 1, noiseFloor: 0.0005, active: false, holding: false, f0: 0, sec: 0, totalSec: sec });
         const gainVal = Number(document.getElementById('farGainSlider')?.value) || 8.0;
         if (micCapture.worker) {
           micCapture.worker.postMessage({ type: 'set-gain', gain: gainVal });
@@ -1143,7 +1118,7 @@
       function resetEnrollment(mode) {
         const sec = mode === 'auto' ? 8.5 : 5.5;
         if (micCapture.worker) micCapture.worker.postMessage({ type: 'set-mode', mode, sec, reset: true });
-        updateEnrollPanel(mode, { pct: 0, rms: 0, active: false, holding: mode === 'manual' ? appState.manualHolding : false, f0: 0, sec: 0, totalSec: sec });
+        updateEnrollPanel(mode, { pct: 0, rms: 0, snr: 1, noiseFloor: 0.0005, active: false, holding: mode === 'manual' ? appState.manualHolding : false, f0: 0, sec: 0, totalSec: sec });
       }
 
       function updateEnrollPanel(mode, d) {
@@ -1179,28 +1154,37 @@
           const pill = document.getElementById('manualHoldBadge');
           const msg = document.getElementById('manualDetailMsg');
           const holdBtn = document.getElementById('btnManualHoldYakala');
+          const rmsTxt = document.getElementById('manualRmsText');
+          const snrTxt = document.getElementById('manualSnrText');
           const isHolding = Boolean(d.holding !== undefined ? d.holding : appState.manualHolding);
+          const snrVal = Number(d.snr) || (rms / Math.max(0.0002, Number(d.noiseFloor) || 0.0005));
+
           if (pLbl) pLbl.textContent = `${pct}%`;
           if (pBar) pBar.style.width = `${pct}%`;
           if (lBar) lBar.style.width = `${meterPct}%`;
           if (sLbl) sLbl.textContent = `${secStr} sn / ${totalStr} sn`;
+          if (rmsTxt) rmsTxt.textContent = `RMS: ${rms.toFixed(4)}`;
+          if (snrTxt) snrTxt.textContent = `SNR: ${snrVal.toFixed(2)}x`;
           if (holdBtn) holdBtn.classList.toggle('is-holding', isHolding);
+
           if (isHolding) {
-            if (pill) {
-              pill.textContent = d.active ? 'Basılı · İlerliyor' : 'Basılı · Konuşun';
-              pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/40';
-            }
-            if (msg) {
-              msg.innerHTML = d.active
-                ? `Konuşma algılandı ve işleniyor: <strong>${secStr} / ${totalStr} sn</strong>`
-                : `Butona basılı tutuluyor; konuşmaya devam edin: <strong>${secStr} / ${totalStr} sn</strong>`;
+            if (d.active) {
+              if (pill) { pill.textContent = 'Basılı · Yakın Ses Algılandı'; pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'; }
+              if (msg) msg.innerHTML = `Yakın konuşma algılandı ve işleniyor: <strong>${secStr} / ${totalStr} sn</strong>`;
+            } else {
+              // Neden ilerlemiyor? Kullanıcıya bilgi ver
+              let reason = 'Konuşmaya devam edin';
+              if (rms < 0.008) reason = 'Ses çok kısık — ~1m yaklaşın';
+              else if (snrVal < 3.0) reason = 'Ortam gürültülü / ses uzak';
+              if (pill) { pill.textContent = 'Basılı · Bekleniyor'; pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30'; }
+              if (msg) msg.innerHTML = `${reason} — <strong>${secStr} / ${totalStr} sn</strong>`;
             }
           } else {
             if (pill) { pill.textContent = 'Serbest'; pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#0d1320] text-slate-300 border border-slate-700'; }
             if (msg) {
               msg.innerHTML = pct > 0
-                ? `İlerleme korundu (<strong>${pct}%</strong>). Konuşurken tekrar <strong>Yakala</strong> butonuna basılı tutun.`
-                : `Hedef kişi konuştuğunda <strong>Yakala</strong> butonuna basılı tutun.`;
+                ? `İlerleme korundu (<strong>${pct}%</strong>). Hedef kişi ~1m yakınınızda konuşurken tekrar <strong>Yakala</strong> butonuna basılı tutun.`
+                : `Hedef kişi <strong>~1m yakınınızda</strong> konuşurken <strong>Yakala</strong> butonuna basılı tutun.`;
             }
           }
         }
@@ -1254,10 +1238,7 @@
         const sel = document.getElementById('captureSpeakerSelect');
         if (!sel) return;
         const prev = sel.value;
-        if (!appState.speakers.length) {
-          sel.innerHTML = '<option value="">Önce 1. Tanıt sekmesinden kişi tanıtın</option>';
-          return;
-        }
+        if (!appState.speakers.length) { sel.innerHTML = '<option value="">Önce 1. Tanıt sekmesinden kişi tanıtın</option>'; return; }
         sel.innerHTML = appState.speakers.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
         if (prev && appState.speakers.some((s) => s.id === prev)) sel.value = prev;
       }
@@ -1267,10 +1248,7 @@
         const spId = sel ? sel.value : '';
         const captureAll = Boolean(document.getElementById('chkCaptureAll5m')?.checked);
         const speaker = appState.speakers.find((s) => s.id === spId);
-        if (!speaker && !captureAll) {
-          notifyUser('Lütfen bir hedef kişi seçin veya "5m Tüm Konuşmayı Yakala" seçeneğini işaretleyin.', 'warning');
-          return;
-        }
+        if (!speaker && !captureAll) { notifyUser('Lütfen bir hedef kişi seçin veya "5m Tüm Konuşmayı Yakala" seçeneğini işaretleyin.', 'warning'); return; }
         const ready = await micCapture.start();
         if (!ready) return;
         await wakeLockCtrl.enable();
@@ -1314,15 +1292,12 @@
           try {
             const rec = new SR();
             rec.lang = langCode || 'tr-TR';
-            rec.interimResults = false;
-            rec.maxAlternatives = 1;
+            rec.interimResults = false; rec.maxAlternatives = 1;
             let resultText = '', done = false;
             const finish = () => { if (done) return; done = true; resolve({ text: resultText.trim(), unsupported: false }); };
             rec.onresult = (ev) => { if (ev.results && ev.results[0] && ev.results[0][0]) resultText = ev.results[0][0].transcript || ''; };
-            rec.onerror = () => finish();
-            rec.onend = () => finish();
-            rec.start();
-            setTimeout(finish, 4500);
+            rec.onerror = () => finish(); rec.onend = () => finish();
+            rec.start(); setTimeout(finish, 4500);
           } catch (_) { resolve({ text: '', unsupported: true }); }
         });
       }
@@ -1391,10 +1366,7 @@
 
       async function playClip(recId) {
         const rec = appState.recordings.find((r) => r.id === recId);
-        if (!rec || !rec.samples || rec.samples.length === 0) {
-          notifyUser('Oynatılacak ses verisi bulunamadı.', 'warning');
-          return;
-        }
+        if (!rec || !rec.samples || rec.samples.length === 0) { notifyUser('Oynatılacak ses verisi bulunamadı.', 'warning'); return; }
         stopClipPlayback();
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) { notifyUser('Bu tarayıcıda Web Audio oynatma desteklenmiyor.', 'error'); return; }
@@ -1406,8 +1378,7 @@
           const audioBuf = ctx.createBuffer(1, samples.length, sr);
           audioBuf.copyToChannel(samples, 0);
           const src = ctx.createBufferSource();
-          src.buffer = audioBuf;
-          src.connect(ctx.destination);
+          src.buffer = audioBuf; src.connect(ctx.destination);
           const dur = audioBuf.duration || Number(rec.durationSec) || 1;
           appState.playCtx = ctx; appState.playSource = src; appState.playDurationSec = dur; appState.playStartMs = performance.now();
           const box = document.getElementById('playerBox');
@@ -1416,11 +1387,7 @@
           if (box) box.classList.remove('hidden');
           if (titleEl) titleEl.textContent = `${rec.speakerName} (${dur.toFixed(1)} sn)`;
           if (sTxt) sTxt.textContent = 'Oynatılıyor';
-          src.onended = () => {
-            stopClipPlayback();
-            const st = document.getElementById('playbackStateText');
-            if (st) st.textContent = 'Tamamlandı';
-          };
+          src.onended = () => { stopClipPlayback(); const st = document.getElementById('playbackStateText'); if (st) st.textContent = 'Tamamlandı'; };
           src.start();
           appState.playTimer = setInterval(() => {
             const elapsed = Math.min(dur, (performance.now() - appState.playStartMs) / 1000);
@@ -1430,9 +1397,7 @@
             if (bar) bar.style.width = `${pct}%`;
             if (tTxt) tTxt.textContent = `${elapsed.toFixed(1)} sn / ${dur.toFixed(1)} sn`;
           }, 80);
-        } catch (err) {
-          notifyUser('Ses oynatılamadı: ' + (err && err.message ? err.message : 'Bilinmeyen hata'), 'error');
-        }
+        } catch (err) { notifyUser('Ses oynatılamadı: ' + (err && err.message ? err.message : 'Bilinmeyen hata'), 'error'); }
       }
 
       function renderRecordings() {
@@ -1655,12 +1620,10 @@
             const rec = appState.recordings.find((r) => r.id === transId);
             if (!rec) return;
             const langCode = document.getElementById('transcriptLangSelect')?.value || rec.lang || 'tr-TR';
-            btn.textContent = 'Dinleniyor...';
-            btn.disabled = true;
+            btn.textContent = 'Dinleniyor...'; btn.disabled = true;
             notifyUser('Tarayıcı konuşma tanıma başlatıldı; cümleyi mikrofona veya hoparlörden net duyulacak şekilde söyleyin.', 'info');
             const res = await runSpeechRecognition(langCode);
-            btn.textContent = 'Yazıya Dök';
-            btn.disabled = false;
+            btn.textContent = 'Yazıya Dök'; btn.disabled = false;
             if (res.unsupported) { notifyUser('Bu tarayıcı veya önizleme çerçevesi SpeechRecognition API desteklemiyor; metin alanına elle yazıp kaydedebilirsiniz.', 'warning'); return; }
             if (res.text) {
               rec.transcript = res.text; rec.lang = langCode;
